@@ -1,0 +1,89 @@
+---
+description: SmartSlot architecture, coding standards, security and development workflow
+alwaysApply: true
+---
+
+# SmartSlot Project Rules
+
+## Identity
+
+- Project: **SmartSlot — Explainable Academic Scheduling Engine**
+- Type: Individual MCA academic desktop application
+- Stack: Java 21, Swing, FlatLaf, MySQL, JDBC, Maven, JUnit 5, SLF4J
+- Architecture: MVC + Service + DAO layered modular monolith
+- Base package: `com.smartslot`
+- Intelligence model: constraint satisfaction, heuristics, optimization — **not** ML/LLM
+
+Authoritative detail lives in `docs/`. Prefer reading those files over inventing scope.
+
+## Feature priorities
+
+- **P0**: Auth, master data, greedy timetable generation, conflict explanation, ranked repairs, quality scoring
+- **P1**: Backtracking, parallel algorithm comparison, leave/substitutes, CSV, printable views
+- **P2**: Simulated Annealing, undo/redo, snapshots, extra RBAC, exam seating — only if time remains
+
+## Development workflow
+
+Before implementing:
+
+1. Read relevant docs (`PROJECT_STATUS.md`, SRS, architecture, DB/algorithm design).
+2. Inspect current code and Git root (`<SmartSlot-repo-root>` only).
+3. Identify affected requirements/modules.
+4. Implement only the approved phase scope.
+5. Run relevant Maven tests.
+6. Update `docs/PROJECT_STATUS.md`.
+7. Report actual results; never fabricate passes.
+
+## Architecture boundaries
+
+- UI (`ui`) must not execute SQL.
+- DAO must not contain Swing code.
+- Scheduler (`scheduler`) must not depend on Swing or JDBC.
+- Controllers coordinate UI → services; services own business rules.
+- Use prepared statements and try-with-resources for JDBC.
+- Keep configuration centralized (`config`).
+
+## Swing
+
+- Create/update Swing components on the EDT.
+- Run long DB/scheduling work off the EDT (`SwingWorker` / executors).
+- Provide progress and cancellation for expensive solvers.
+- Prefer layout managers and FlatLaf styling.
+
+## Database & UNRELATED_COHOSTED_APP protection
+
+- Use only `smartslot_db` and runtime user `smartslot_app`.
+- Never use `root` or `local_mysql_admin` in application runtime code.
+- Never access, modify, or reset UNRELATED_COHOSTED_APP (`<user-home>\UNRELATED_APP_WORKSPACE`) or unrelated DBs.
+- Do not stop/restart MySQL or change shared server config without explicit approval.
+- Schema/migrations are admin-only; runtime grants are SELECT/INSERT/UPDATE/DELETE.
+
+## Security
+
+- No hardcoded passwords or secrets in source, logs, or commits.
+- Hash passwords with PBKDF2-HMAC-SHA256 (unique salt, adequate iterations, constant-time verify) or reviewed Argon2id — never MD5/SHA-1/plain/unsalted SHA-256.
+- Validate all external input.
+- Do not show raw stack traces to end users.
+
+## Algorithms
+
+- Never intentionally violate hard constraints.
+- Distinguish hard vs soft constraints and feasibility vs soft quality.
+- Support timeout/cancellation; record timing/quality accurately.
+- Do not claim optimality or proven infeasibility without evidence.
+- Do not fabricate scheduling results.
+
+## Testing & Git
+
+- Add tests for new business logic and boundary/invalid cases.
+- Never report green tests without running them.
+- Git root must be `<SmartSlot-repo-root>`. Never stage parent home files.
+- Do not touch `<user-home>\.git`. No remote/push/commit without approval.
+- Never commit `.env`, credentials, or secret configs.
+
+## Scope control
+
+- Do not implement future phases without approval.
+- Do not introduce Spring/Hibernate/web stacks/Python/Docker unless approved.
+- Do not silently change the approved database design.
+- Request approval for destructive actions or major architecture changes.
