@@ -26,16 +26,13 @@ All notable changes to SmartSlot are documented in this file.
 - `AppConfigTest` uses assumptions when DB env vars are present; adds blank-password coverage
 - `SmartSlotApplication` checks FlatLaf setup result and guards EDT UI failures
 - `.gitignore` env patterns clarified (`.env.*` with `!.env.example`)
+- Phase 1.2: database blueprint updated from 15 to **16** tables (`academic_terms` added; `timetables.academic_term_id` required)
+- Phase 1.2: DB-DEC-001…007 recorded as approved; ADR-013 added
 
 ### Security
 
 - Documented least-privilege DB plan and secret-handling rules
 - Default JDBC URL avoids `useSSL=false` and `allowPublicKeyRetrieval=true`
-
-### Changed
-
-- Phase 1.2: database blueprint updated from 15 to **16** tables (`academic_terms` added; `timetables.academic_term_id` required)
-- Phase 1.2: DB-DEC-001…007 recorded as approved; ADR-013 added
 
 ### Verified
 

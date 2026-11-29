@@ -2,7 +2,7 @@
 
 ## Current phase
 
-**Phase 1.2 — Documentation closure and initial Git commit** (in progress / completing)
+**Phase 1.2 — Complete** (initial local Git commit created; Phase 2 not started)
 
 ## Last verification date
 
@@ -16,8 +16,20 @@
 - Phase 1.1 quality audit and corrections
 - Manual GUI startup verification **PASSED**
 - Phase 1.2: recorded DB-DEC-001…007; blueprint updated to **16 tables**
-- Phase 1.2: ADRs updated (ADR-013)
-- Initial local Git commit authorized and executed in Phase 1.2 (see commit section below after creation)
+- Phase 1.2: ADR-013 recorded
+- Initial local Git commit created
+
+## Initial Git commit
+
+| Field | Value |
+|---|---|
+| Hash | `265aafffd5636c04eaaebfbeffc376fe9da7ae53` |
+| Short | `265aaff` |
+| Branch | `main` |
+| Message | `feat: initialize SmartSlot project foundation and architecture` |
+| Files | 47 files, 2328 insertions |
+| Working tree after commit | clean |
+| Remote push | **Not performed** |
 
 ## Pending tasks
 
@@ -45,11 +57,13 @@
 - Thin JAR (use `mvn exec:java`)
 - Parent `.git` remains outside project scope
 
-## Test results
+## Test results (Phase 1.2)
 
 | Check | Result |
 |---|---|
-| `mvn clean verify` | See Phase 1.2 closure report |
+| `mvn clean verify` | BUILD SUCCESS |
+| Tests run | 6 |
+| Failures / Errors / Skipped | 0 / 0 / 0 |
 | Manual GUI startup | PASSED |
 
 ## Phase 1 acceptance checklist
@@ -59,10 +73,10 @@
 | Git root isolated to SmartSlot | PASSED |
 | Documentation complete | PASSED |
 | 16-table DB blueprint + decisions recorded | PASSED |
-| Maven verify / unit tests | PASSED (reconfirm in 1.2) |
+| Maven verify / unit tests | PASSED |
 | GUI startup verified | PASSED |
 | GUI shutdown verified | NOT VERIFIED |
-| Initial local Git commit | PASSED after Phase 1.2 commit |
+| Initial local Git commit | PASSED |
 | Phase 2 authorization | PENDING |
 
 ## Next steps
