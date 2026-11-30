@@ -15,6 +15,12 @@
 - `.env.example` contains placeholders only
 - Real `.env` / secret files are Gitignored
 - Java does not auto-load `.env` unless an explicit loader is added
+- Configure the password in the user/system environment or a local secret store; never paste it into chat or Cursor prompts
+- `AppConfig` preserves database passwords exactly as supplied, including legitimate leading/trailing whitespace
+- `AppConfig.requireCompleteDatabaseConfig()` rejects blank password, non-`smartslot_db` URLs, `useSSL=false`, and `allowPublicKeyRetrieval=true`
+- JDBC smoke probe prints sanitized SQLState/vendorCode/category diagnostics; never credentials or credential length
+- Live IT profile (`-Pdb-it`) verifies runtime grants are DML-only on `smartslot_db` via `SHOW GRANTS`
+- `UserAccount.toString()` must omit password hashes
 
 ## SQL Injection Prevention
 
@@ -73,3 +79,10 @@
 - No shared application users with UNRELATED_COHOSTED_APP
 - No password resets of shared server accounts for SmartSlot convenience
 - No cross-database queries
+
+## Phase 2 closure notes (2026-12-01)
+
+- Runtime remains `smartslot_app@localhost` DML-only against `smartslot_db`
+- ADR-025 app-side timetable parent checks do not replace DB integrity for direct SQL
+- Do not enable/disable `foreign_key_checks` or change `innodb_native_foreign_keys` for SmartSlot convenience
+- Credentials stay in the private environment only; never commit `.env` or passwords

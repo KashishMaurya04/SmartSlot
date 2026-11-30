@@ -156,12 +156,189 @@
 | Reason | Clear academic grouping, least-surprise availability, MVP simplicity |
 | Consequences | Phase 2 DDL must include `academic_terms` and `timetables.academic_term_id` |
 
-### Resolutions
+### Resolutions (Phase 1.2 baseline; see ADR-014 for Phase 2 corrections)
 
-1. **DB-DEC-001:** Add `academic_terms`; require `timetables.academic_term_id`.
-2. **DB-DEC-002:** Version via multiple timetable rows + DRAFT/ACTIVE/ARCHIVED; no version-link table.
-3. **DB-DEC-003:** Day-level `faculty_leaves.leave_date` for MVP.
+1. **DB-DEC-001:** Add `academic_terms`; require term scope on timetables (later also availability/requirements).
+2. **DB-DEC-002:** Version via timetable rows + DRAFT/ACTIVE/ARCHIVED; no version-link table (**refined in ADR-014**).
+3. **DB-DEC-003:** Day-level leave (**superseded by ADR-014**).
 4. **DB-DEC-004:** Missing availability row = unavailable.
 5. **DB-DEC-005:** Expand weekly occurrences in the scheduler; no instance child table.
 6. **DB-DEC-006:** Multi-period = one entry row per slot + `session_group_id`.
 7. **DB-DEC-007:** Defer `preferences` and `audit_log`.
+
+## ADR-014 — Phase 2 final DB-DEC corrections (versioning + leaves)
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-29 |
+| Status | Accepted (Phase 2A — supersedes conflicting ADR-013 items) |
+| Context | Phase 2 master prompt finalized versioning and leave requirements |
+| Decision | Implement enhanced `timetables` versioning fields + multi-day/partial `faculty_leaves` |
+| Alternatives | Keep Phase 1.2 day-level leave; separate version-link table |
+| Reason | Matches approved Phase 2 requirements for ACTIVE uniqueness and leave semantics |
+| Consequences | V001 schema includes `version_number`, `parent_timetable_id`, generated `active_term_key`, and leave range/partial fields |
+
+### Final resolutions used by V001
+
+1. **DB-DEC-001:** `academic_terms` with year/term/dates/status; term-scope availability, requirements, timetables, solver_runs.
+2. **DB-DEC-002:** `version_number`, nullable `parent_timetable_id`, DRAFT/ACTIVE/ARCHIVED; UNIQUE(term, version); one ACTIVE per term via generated unique key; institution-wide scope per term.
+3. **DB-DEC-003:** `start_date`/`end_date`, `FULL_DAY`/`PARTIAL_DAY`, nullable slot FKs; CHECKs for date order and partial/full rules; weekday/slot order in Java.
+4. **DB-DEC-004:** Explicit term+faculty+slot availability; missing = unavailable.
+5. **DB-DEC-005:** `sessions_per_week` + `periods_per_session`; expand in Phase 5.
+6. **DB-DEC-006:** One `timetable_entries` row per period + `session_group_id` + occupancy UNIQUEs.
+7. **DB-DEC-007:** Still no `preferences` / `audit_log` tables.
+
+## ADR-015 — Composite FK integrity strengthenings (pre-provisioning)
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-29 |
+| Status | Accepted (Phase 2A/2B integrity review) |
+| Context | Gate-1 review of cross-term, version parent, and substitution integrity |
+| Decision | Add supporting UNIQUE keys + composite FKs; denormalize `academic_term_id` on entries and `time_slot_id` on substitutions with generated effective UNIQUEs |
+| Alternatives | Java-only enforcement; 17th audit table |
+| Reason | Enforce critical consistency in InnoDB without adding tables or unsupported CHECK subqueries |
+| Consequences | V001 remains 16 tables; Java still required for cycles, overlaps, qualification, contiguous labs |
+
+## ADR-016 — Remove unsupported timetables self-parent CHECK (MySQL 3818)
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-29 |
+| Status | Accepted (Stage 2C migration compatibility) |
+| Context | Applying V001 failed: `ERROR 3818 (HY000)` — `ck_timetables_not_self_parent` cannot refer to AUTO_INCREMENT `timetables.id` |
+| Decision | Remove DB CHECK `ck_timetables_not_self_parent`; keep `parent_timetable_id` + composite same-term parent FK; enforce direct self-parent, ancestry cycles, and version relationship rules in planned Java `TimetableService` |
+| Alternatives | Triggers; non-AUTO_INCREMENT PK; leave broken CHECK |
+| Reason | MySQL forbids CHECK on AUTO_INCREMENT columns; preserve 16-table design and PK strategy without triggers |
+| Consequences | Canonical V001 hash changes; partial schema recovery needed; future integration tests must reject self-parent and circular parents |
+
+### Original constraint (rejected by MySQL 26.10.0)
+
+```sql
+CONSTRAINT ck_timetables_not_self_parent
+    CHECK (parent_timetable_id IS NULL OR parent_timetable_id <> id)
+```
+
+### Corrected definition
+
+No replacement CHECK. Comments in V001 document Java enforcement responsibility.
+
+## ADR-017 — Forward-only recovery after partial V001 apply
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-29 |
+| Status | Accepted and executed (Stage 2C) |
+| Context | Original V001 partially applied through table 11, then failed at `timetables` with MySQL ERROR 3818 |
+| Decision | Recover forward-only using `stage2c_recovery_v001.sql` containing only corrected tables 12–16 plus dependent indexes |
+| Alternatives | Re-run full V001; destructive reset; `IF NOT EXISTS`; FK-check disable |
+| Reason | Preserve the verified 11-table partial schema and avoid drift or destructive recovery |
+| Consequences | Recovery exit code `0`; temporary login-path removed after use; runtime authentication later re-verified after a private password reset |
+
+### Recorded hashes
+
+- Corrected canonical V001: `D38967B686EAAECEDDAAC8F6F8C27A3307F4E5D985AB0EA51DD72429BA5236B8`
+- Recovery script: `D3FE9DFD6F8C6DA7192696ED1D93BD168514C11F8C2010FF329AA4C71917D76F`
+
+### Still planned in Java
+
+- Timetable self-parent and circular ancestry rejection
+- Transactional timetable activation
+- Time-slot overlap and richer clock-time validation
+- Faculty qualification / assignment consistency
+
+## ADR-018 — Stage 2D synthetic dataset and manual transactional seed gate
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-29 |
+| Status | Accepted and executed (Stage 2D closed 2026-11-30) |
+| Context | Stage 2D requires realistic academic sample data without mutating the DB before Gate 2D-A approval |
+| Decision | Use a fully synthetic Indian higher-education demonstration dataset, explicit active-term availability rows, a constructive witness CSV, and an operator-controlled dual-session transaction with manual COMMIT / ROLLBACK review |
+| Alternatives | Real institutional data; auto-commit batch seeds; implicit availability defaults; production scheduler implementation in Stage 2D |
+| Reason | Preserves privacy, reproducibility, explainability, and rollback safety while staying within current schema and privileges |
+| Consequences | 687 records committed and independently verified; operational tables remain empty; Stage 2D stopped at Gate 2D-B before Stage 2E |
+
+## ADR-019 — Dual-session visibility instead of PROCESS / innodb_trx
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-30 |
+| Status | Accepted and executed |
+| Context | `information_schema.innodb_trx` returned ERROR 1227 for DML-only `smartslot_app` |
+| Decision | Do not grant PROCESS; confirm uncommitted seed state via Session B empty visibility while Session A holds the open transaction |
+| Alternatives | Grant PROCESS; use administrative session; rely only on `@@autocommit` |
+| Reason | Preserves least privilege and provides observable evidence of uncommitted changes |
+| Consequences | Seed runbook and A09 no longer depend on `innodb_trx`; dual-session confirmation is mandatory before COMMIT |
+
+## ADR-020 — Verification SQL reserved-alias remediation
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-30 |
+| Status | Accepted and executed |
+| Context | First seed attempt failed verification SOURCE with ERROR 1064 near `current_user` |
+| Decision | Rename reserved aliases (`authenticated_account`, `session_account`, `review_status`), roll back the first transaction, and restart seed only after explicit approval |
+| Alternatives | Quote the reserved alias; skip identity SELECT; continue with failed SOURCE |
+| Reason | Keeps verification SQL portable and preserves empty-baseline safety after rollback |
+| Consequences | Corrected verification hash recorded; second controlled seed execution succeeded and was committed |
+
+## ADR-021 — DataSource without custom pool; Connection-first DAOs
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-30 |
+| Status | Accepted |
+| Context | Stage 2E/2F JDBC foundation for a single-user desktop app |
+| Decision | Use MySQL Connector/J `MysqlDataSource` with no third-party pool; DAOs accept an explicit `Connection`; `TransactionManager` owns commit/rollback/close |
+| Alternatives | HikariCP; shared static Connection; Spring transaction manager |
+| Reason | Matches approved stack, keeps resource ownership clear for viva defense, avoids nested-transaction ambiguity |
+| Consequences | Callers must obtain connections via `ConnectionProvider` or transactions; DAOs must not commit/close the shared transactional connection |
+
+## ADR-022 — SchedulingSnapshot as algorithm-independent input bundle
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-30 |
+| Status | Accepted |
+| Context | Future greedy/backtracking solvers need a consistent academic-term dataset |
+| Decision | Provide `SchedulingSnapshot` + JDBC repository loaded under one transactional connection; keep it free of algorithm logic |
+| Alternatives | Per-solver ad-hoc queries; service-layer N+1 loads |
+| Reason | Reduces inconsistent reads and keeps scheduler packages free of JDBC |
+| Consequences | Missing availability rows remain absent; consumers must treat missing as unavailable |
+
+## ADR-023 — Failsafe db-it profile for live MySQL verification
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-30 |
+| Status | Accepted |
+| Context | Need real MySQL constraint/DAO verification without making offline CI/unit runs depend on MySQL |
+| Decision | Exclude `*IT.java` from Surefire; run them only under Maven profile `db-it` via Failsafe; missing credentials fail that profile |
+| Alternatives | Always-on ITs with Assumptions.skip; Testcontainers; H2 surrogate |
+| Reason | Preserves offline `mvn clean verify`; avoids fake MySQL compatibility claims; fails closed when IT is explicitly requested |
+| Consequences | Operators must supply `SMARTSLOT_DB_*` for `-Pdb-it`; Phase 2 formal closure waits on live Failsafe evidence |
+
+## ADR-024 — Rollback before auto-commit restore; catch assertion failures
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-30 |
+| Status | Accepted |
+| Context | Stage 2G live IT leaked 5 timetable fixtures after `AssertionFailedError` bypassed `catch (Exception)` and `setAutoCommit(true)` committed the txn |
+| Decision | IT `runInRollback` and `TransactionManager` roll back on any `Throwable`/`Error` and always roll back before restoring auto-commit; on rollback failure discard connection without restoring auto-commit |
+| Alternatives | Only catch RuntimeException; rely on test authors never failing inside fixtures |
+| Reason | JUnit assertions are Errors, not Exceptions; JDBC drivers may commit on auto-commit restore with pending work |
+| Consequences | Fixtures cannot leak on assertion failure; rollback failures are suppressed onto the primary throwable |
+
+## ADR-025 — Application timetable parent consistency + raw-SQL FK diagnostic
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-01 |
+| Status | **Accepted** (temporary MCA demonstration mitigation; operator-approved at Phase 2 closure) |
+| Context | Operator diagnostic: `FK_DIAGNOSTIC_RESULT=ACCEPTED` (exit 1) with `foreign_key_checks=1`, `unique_checks=1`, parent id 8 term 4 / child id 9 term 5; successful rollback to 687; `innodb_native_foreign_keys=OFF`; precise MySQL internal bug not conclusively identified |
+| Decision | Retain DB composite FK `fk_timetables_parent_same_term`; enforce same-term / missing / self-parent at DAO via `TimetableParentConsistency` with transactional `FOR UPDATE`; keep raw-SQL diagnostic separate; defer permanent DB-level remediation |
+| Alternatives | Enable `innodb_native_foreign_keys` globally; drop composite FK; rely only on IT expectations |
+| Reason | App path must reject invalid parents for demonstration integrity even when SQL-layer composite self-FK accepts cross-term rows under current server settings |
+| Consequences | Direct SQL bypasses app guard; not a production-grade DB integrity guarantee; multi-record ancestry-cycle validation and academic-term immutability are mandatory before user-facing timetable versioning |

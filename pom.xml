@@ -24,9 +24,13 @@
 
         <maven.compiler.plugin.version>3.13.0</maven.compiler.plugin.version>
         <maven.surefire.plugin.version>3.5.2</maven.surefire.plugin.version>
+        <maven.failsafe.plugin.version>3.5.2</maven.failsafe.plugin.version>
         <maven.exec.plugin.version>3.5.0</maven.exec.plugin.version>
         <maven.enforcer.plugin.version>3.5.0</maven.enforcer.plugin.version>
         <maven.jar.plugin.version>3.4.2</maven.jar.plugin.version>
+
+        <!-- Overridable: mvn exec:java "-Dexec.mainClass=com.smartslot.tools.ReadOnlyJdbcSmokeProbe" -->
+        <exec.mainClass>com.smartslot.app.SmartSlotApplication</exec.mainClass>
     </properties>
 
     <dependencies>
@@ -88,6 +92,11 @@
                 <version>${maven.surefire.plugin.version}</version>
                 <configuration>
                     <useModulePath>false</useModulePath>
+                    <!-- Live MySQL ITs run only via Failsafe under -Pdb-it -->
+                    <excludes>
+                        <exclude>**/*IT.java</exclude>
+                        <exclude>**/it/**</exclude>
+                    </excludes>
                 </configuration>
             </plugin>
 
@@ -109,7 +118,7 @@
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>${maven.exec.plugin.version}</version>
                 <configuration>
-                    <mainClass>com.smartslot.app.SmartSlotApplication</mainClass>
+                    <mainClass>${exec.mainClass}</mainClass>
                 </configuration>
             </plugin>
 
@@ -138,4 +147,41 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!--
+          Live MySQL integration tests.
+          Requires SMARTSLOT_DB_URL / SMARTSLOT_DB_USER / SMARTSLOT_DB_PASSWORD.
+          Missing credentials fail the build (no silent skip).
+        -->
+        <profile>
+            <id>db-it</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-failsafe-plugin</artifactId>
+                        <version>${maven.failsafe.plugin.version}</version>
+                        <configuration>
+                            <useModulePath>false</useModulePath>
+                            <includes>
+                                <include>**/*IT.java</include>
+                            </includes>
+                            <systemPropertyVariables>
+                                <smartslot.db.it>true</smartslot.db.it>
+                            </systemPropertyVariables>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <goals>
+                                    <goal>integration-test</goal>
+                                    <goal>verify</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

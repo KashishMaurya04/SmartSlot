@@ -1,7 +1,6 @@
 package com.smartslot.config;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Assumptions;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -10,31 +9,39 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class AppConfigTest {
 
     @Test
-    void fromEnvironment_usesDocumentedDefaultsWhenEnvMissing() {
-        Assumptions.assumeTrue(isBlank(System.getenv(AppConfig.ENV_DB_URL)),
-                "SMARTSLOT_DB_URL is set in this environment; default URL assertion skipped");
-        Assumptions.assumeTrue(isBlank(System.getenv(AppConfig.ENV_DB_USER)),
-                "SMARTSLOT_DB_USER is set in this environment; default user assertion skipped");
-
+    void fromEnvironment_resolvesUrlAndUserDeterministically() {
         AppConfig config = AppConfig.fromEnvironment();
+        String envUrl = System.getenv(AppConfig.ENV_DB_URL);
+        String envUser = System.getenv(AppConfig.ENV_DB_USER);
 
-        assertEquals(AppConfig.DEFAULT_DB_URL, config.getDatabaseUrl());
-        assertEquals("smartslot_app", config.getDatabaseUser());
+        if (isBlank(envUrl)) {
+            assertEquals(AppConfig.DEFAULT_DB_URL, config.getDatabaseUrl());
+        } else {
+            assertEquals(envUrl.trim(), config.getDatabaseUrl());
+        }
+
+        if (isBlank(envUser)) {
+            assertEquals("smartslot_app", config.getDatabaseUser());
+        } else {
+            assertEquals(envUser.trim(), config.getDatabaseUser());
+        }
+        assertTrue(config.getDatabaseUrl().contains("smartslot_db"));
     }
 
     @Test
-    void fromEnvironment_treatsBlankPasswordAsAbsent() {
-        Assumptions.assumeTrue(isBlank(System.getenv(AppConfig.ENV_DB_PASSWORD)),
-                "SMARTSLOT_DB_PASSWORD is set in this environment; blank-password assertion skipped");
-
+    void fromEnvironment_passwordPresenceMatchesEnvironmentWithoutExposingValue() {
         AppConfig config = AppConfig.fromEnvironment();
-
-        assertFalse(config.hasDatabasePassword());
-        assertFalse(config.isDatabaseConfigComplete());
+        String envPassword = System.getenv(AppConfig.ENV_DB_PASSWORD);
+        boolean expectConfigured = envPassword != null && !envPassword.isBlank();
+        assertEquals(expectConfigured, config.hasDatabasePassword());
+        assertFalse(config.toString().toLowerCase().contains("password="));
+        if (expectConfigured) {
+            assertFalse(config.toString().contains(envPassword));
+        }
     }
 
     @Test
-    void fromEnvironment_doesNotThrowWhenEnvAbsent() {
+    void fromEnvironment_doesNotThrowWhenEnvAbsentOrPresent() {
         AppConfig config = AppConfig.fromEnvironment();
         assertTrue(config.getDatabaseUrl().contains("smartslot_db"));
         assertFalse(config.getDatabaseUser().isBlank());
@@ -60,6 +67,14 @@ class AppConfigTest {
         assertEquals("SmartSlot", AppConfig.APP_NAME);
         assertEquals("Explainable Academic Scheduling Engine", AppConfig.APP_SUBTITLE);
         assertEquals("0.1.0-SNAPSHOT", AppConfig.APP_VERSION);
+    }
+
+    @Test
+    void of_supportsDeterministicInjectedConfiguration() {
+        AppConfig config = AppConfig.of(AppConfig.DEFAULT_DB_URL, "smartslot_app", null);
+        assertFalse(config.hasDatabasePassword());
+        assertFalse(config.isDatabaseConfigComplete());
+        assertEquals(AppConfig.DEFAULT_DB_URL, config.getDatabaseUrl());
     }
 
     private static boolean isBlank(String value) {

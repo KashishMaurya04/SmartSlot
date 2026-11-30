@@ -16,11 +16,27 @@ Provide confidence that business rules, scheduling constraints, and security-sen
 | Regression | Prior bugs | JUnit suite in CI-like local runs |
 | Performance | Solver timing on seed sizes | Timed tests / manual |
 
-## Phase 1 Coverage
+## Phase 1 / Stage 2E–2F Coverage
 
-- `AppConfig` defaults and JDBC URL safety properties
+- `AppConfig` defaults, completeness validation, password-safe `toString`, TLS-bypass rejection
+- `TransactionManager` commit/rollback/close behavior via connection doubles
+- `SqlExceptionTranslator` integrity vs generic mapping
+- Domain enum mapping, `UserAccount` hash omission, `SchedulingSnapshot` immutability
+- Connection-failure wrapping without password leakage
 - No GUI tests that open windows in Surefire
-- No live DB required
+- Normal `mvn clean verify` must remain independent of live MySQL
+- Live DAO/integration tests: Maven profile `db-it` + Failsafe (`*IT.java`); missing credentials fail the profile build
+- Optional operator smoke: `ReadOnlyJdbcSmokeProbe` (read-only; env credentials required; no password-length logging)
+- Integration fixtures prefer rollback; committed fixtures use unique IT codes and targeted cleanup only
+- Rollback helpers must catch `Throwable` (including assertion failures) and roll back **before** restoring auto-commit
+- Phase 2 smoke probe asserts all 16 table counts (operational tables included)
+- Session `foreign_key_checks`/`unique_checks` asserted on live IT mutation connections
+- Rollback-failure paths must discard connections without restoring auto-commit
+- `TimetableParentConsistency` unit tests cover valid/invalid parent relationships
+- Rollback-only FK diagnostic: `CompositeForeignKeyDiagnostic` (raw SQL; separate from DAO integrity ITs)
+- Distinguish raw-SQL CHECK assertions (`SQLException` / vendor 3819 / constraint name) from DAO-translated `DataIntegrityException`
+- Operator reproduced composite self-FK acceptance (`FK_DIAGNOSTIC_RESULT=ACCEPTED`); DAO parent-consistency tests remain mandatory
+- Phase 2 closure evidence (operator, 2026-12-01): Surefire 41 + Failsafe 22 = **63/63** passed; post-IT smoke **687/687**
 
 ## Constraint Validation Testing
 
@@ -34,6 +50,7 @@ Provide confidence that business rules, scheduling constraints, and security-sen
 - Over-constrained fixture expecting partial + explanations
 - Timeout/cancel paths return correct status enums
 - Never assert “proven infeasible” on timeout
+- Stage 2D primary dataset witness is validated offline with a development-only fixture validator, not with the production scheduler
 
 ## Explanation & Repair Testing
 
@@ -64,6 +81,7 @@ Provide confidence that business rules, scheduling constraints, and security-sen
 - Prefer transactional tests with rollback
 - Never point tests at UNRELATED_COHOSTED_APP schemas
 - Credentials from env / test-only local config ignored by Git
+- Stage 2D seed preparation may use read-only verification SQL and offline fixture validators before any seed DML is approved
 
 ## UI Testing
 

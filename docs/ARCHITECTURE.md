@@ -95,22 +95,31 @@ flowchart TD
 
 ### Database Interaction
 
-- Services define transaction boundaries.
-- DAOs use prepared statements and try-with-resources.
-- Connection details from environment (`SMARTSLOT_DB_*`).
+- `AppConfig` loads `SMARTSLOT_DB_*`; startup does not require a password.
+- `JdbcDataSourceFactory` builds a non-pooled `MysqlDataSource` only after `requireCompleteDatabaseConfig()`.
+- `DataSourceConnectionProvider` opens connections on demand (no shared mutable `Connection`).
+- DAOs are Connection-first: they never commit, roll back, or close a caller-owned connection.
+- Services (future) and `TransactionManager` own transaction boundaries.
+- Explicit SELECT column lists and `PreparedStatement` only; no `SELECT *` in production DAOs.
+- `SchedulingSnapshotRepository` loads academic-term inputs for future solvers without algorithm coupling.
+- Optional operator probe: `com.smartslot.tools.ReadOnlyJdbcSmokeProbe`.
+- Live integration tests: Maven profile `db-it` (Failsafe); offline Surefire excludes `*IT.java`.
 
 ## Exception Handling Strategy
 
-- Domain/validation → checked or typed runtime exceptions under `exception`
-- DAO SQLExceptions wrapped with safe messages
+- Hierarchy under `com.smartslot.exception`: `PersistenceException` → configuration / connection / data-access / integrity / transaction
+- `SqlExceptionTranslator` maps SQLState `23*` to `DataIntegrityException`
+- Messages must never include passwords, connection secrets, or password hashes
 - UI shows user-facing messages; details logged via SLF4J
 - No stack traces in dialogs
 
 ## Transaction Management
 
-- Single-connection transactional unit for multi-table writes (timetable header + entries)
-- Commit on success; rollback on failure
-- Read-only queries auto-commit acceptable
+- `TransactionManager.executeInTransaction` sets auto-commit false, commits on success, rolls back on failure, restores auto-commit, and closes the connection
+- Participating DAO methods receive the same `Connection` and must not independently commit
+- Nested transactions are not supported
+- MySQL DDL may implicitly commit and is outside this manager’s scope
+- Read-only multi-query consistency may also use one transactional connection (as `SchedulingSnapshot` does)
 
 ## Concurrency Strategy
 
@@ -134,4 +143,12 @@ MVP targets single-institution local use. Horizontal scaling is out of scope. Pe
 
 ## Architectural Decisions
 
-See `DECISION_LOG.md` (ADR-001…ADR-010).
+See `DECISION_LOG.md` (ADR-001…ADR-025).
+
+## Phase 2 persistence boundary (closed 2026-12-01)
+
+- Layered modular monolith: UI → controllers/services → JDBC DAOs → MySQL `smartslot_db`
+- Connection-first DAOs; `TransactionManager` owns commit/rollback
+- Runtime account DML-only; no schema changes from application code
+- ADR-025: composite timetable parent FK retained; DAO same-term parent consistency is a temporary MCA mitigation, not production DB integrity
+- Ancestry-cycle validation and academic-term immutability required before user-facing timetable versioning

@@ -91,17 +91,47 @@ The packaged artifact `target/smartslot-0.1.0-SNAPSHOT.jar` is a **thin JAR** (M
 
 ## Configuration
 
-Set environment variables (see `.env.example`):
+Set environment variables privately (see `.env.example`):
 
-- `SMARTSLOT_DB_URL`
-- `SMARTSLOT_DB_USER`
-- `SMARTSLOT_DB_PASSWORD`
+- `SMARTSLOT_DB_URL` — default targets `jdbc:mysql://127.0.0.1:3306/smartslot_db?...`
+- `SMARTSLOT_DB_USER` — default `smartslot_app`
+- `SMARTSLOT_DB_PASSWORD` — required only when opening JDBC connections
 
-Phase 1 does **not** open a JDBC connection at startup. A `.env` file is not auto-loaded by Java unless a loader is added later.
+Application startup does **not** open a JDBC connection. A `.env` file is **not** auto-loaded by Java. Do not disable TLS or enable `allowPublicKeyRetrieval` merely to bypass errors. Never paste the password into chat.
+
+Optional probes (after env is configured). Quote the `-D` property in PowerShell:
+
+```powershell
+mvn -q exec:java "-Dexec.mainClass=com.smartslot.tools.CompositeForeignKeyDiagnostic"
+```
+
+Read-only smoke:
+
+```powershell
+mvn -q exec:java "-Dexec.mainClass=com.smartslot.tools.ReadOnlyJdbcSmokeProbe"
+```
+
+Live database integration tests (Failsafe; requires env credentials; fails if missing):
+
+```powershell
+mvn -Pdb-it verify
+```
+
+Normal offline verify (no MySQL required):
+
+```powershell
+mvn clean verify
+```
+
+Normal Swing launch remains:
+
+```powershell
+mvn exec:java
+```
 
 ## Current Status
 
-Phase 1 / 1.1 / 1.2 foundation is complete: documentation, Maven build, GUI startup verification, approved 16-table database blueprint, and initial local Git commit. Application shutdown verification remains optional. Phase 2 database engineering requires explicit approval.
+**Phase 2 is formally closed (2026-12-01).** Operator live verification: **63/63** tests passed (`mvn -Pdb-it verify`); post-IT smoke **687/687** (`SMOKE_OK`). ADR-025 accepted as temporary MCA composite-FK mitigation. Phase 3 is not started and requires separate authorization.
 
 ## Roadmap
 
@@ -115,6 +145,12 @@ See [`docs/DEVELOPMENT_ROADMAP.md`](docs/DEVELOPMENT_ROADMAP.md).
 | [SRS.md](docs/SRS.md) | Requirements |
 | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Architecture |
 | [DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md) | DB blueprint |
+| [ACADEMIC_SAMPLE_DATA_DESIGN.md](docs/ACADEMIC_SAMPLE_DATA_DESIGN.md) | Fictional Stage 2D dataset design |
+| [SCHEDULING_FEASIBILITY_REPORT.md](docs/SCHEDULING_FEASIBILITY_REPORT.md) | Constructive weekly feasibility evidence |
+| [STAGE_2D_FINAL_ACCEPTANCE_REPORT.md](docs/STAGE_2D_FINAL_ACCEPTANCE_REPORT.md) | Stage 2D closure and committed dataset evidence |
+| [STAGE_2G_INTEGRATION_TEST_REPORT.md](docs/STAGE_2G_INTEGRATION_TEST_REPORT.md) | Live JDBC/DAO/constraint IT architecture |
+| [PHASE_2_FINAL_ACCEPTANCE_REPORT.md](docs/PHASE_2_FINAL_ACCEPTANCE_REPORT.md) | Phase 2 acceptance package |
+| [CONFLICT_TEST_SCENARIOS.md](docs/CONFLICT_TEST_SCENARIOS.md) | Development-only future conflict fixtures |
 | [ALGORITHM_DESIGN.md](docs/ALGORITHM_DESIGN.md) | Scheduling design |
 | [UI_UX_DESIGN.md](docs/UI_UX_DESIGN.md) | UI guidelines |
 | [TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md) | Testing |
@@ -123,11 +159,14 @@ See [`docs/DEVELOPMENT_ROADMAP.md`](docs/DEVELOPMENT_ROADMAP.md).
 
 ## Known Limitations
 
-- No database schema deployed yet
 - No login/dashboard yet
 - Scheduling engine not implemented yet
 - Foundation GUI startup verified; clean shutdown not separately verified
 - Packaged JAR is thin (use `mvn exec:java` for launch)
+- Composite self-FK limitation reproduced (`FK_DIAGNOSTIC_RESULT=ACCEPTED`); DAO parent consistency does not cover direct SQL (ADR-025 temporary mitigation)
+- Ancestry-cycle validation and academic-term immutability required before user-facing timetable versioning
+- Offline feasibility witness is not production scheduler proof
+- Scheduling algorithms and auth UI are not implemented yet
 
 ## UNRELATED_COHOSTED_APP Notice
 

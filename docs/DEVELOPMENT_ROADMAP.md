@@ -9,9 +9,9 @@ Individual MCA project, ~4 weeks. Prioritize P0, then P1, then optional P2.
 | Phase | Focus | Status |
 |---|---|---|
 | 0 / 0.1 | Environment, Git isolation, extensions | Completed |
-| 1 | Docs, Maven, rules, foundation UI | Current |
-| 2 | Database engineering & JDBC | Pending |
-| 3 | Auth UI / dashboard / theme | Pending |
+| 1 | Docs, Maven, rules, foundation UI | Completed |
+| 2 | Database engineering & JDBC | **Formally closed 2026-12-01** (63/63 live tests; baseline 687) |
+| 3 | Auth UI / dashboard / theme | Pending (await separate authorization) |
 | 4 | Academic management modules | Pending |
 | 5 | Greedy scheduling + persistence + views | Pending |
 | 6 | Advanced intelligence (backtracking, explain, repair, quality, substitutes) | Pending |

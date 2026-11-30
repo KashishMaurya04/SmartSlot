@@ -1,13 +1,15 @@
 package com.smartslot.config;
 
+import com.smartslot.exception.ConfigurationException;
+
 import java.util.Objects;
 import java.util.Optional;
 
 /**
  * Immutable application configuration loaded from environment variables.
  * <p>
- * Phase 1 does not connect to MySQL at startup. Database settings are exposed
- * for later phases and for validation of configuration contracts.
+ * Application startup must remain possible when database credentials are absent.
+ * Database access requires {@link #requireCompleteDatabaseConfig()}.
  */
 public final class AppConfig {
 
@@ -35,17 +37,28 @@ public final class AppConfig {
     }
 
     /**
+     * Explicit factory for tests and programmatic wiring. Password may be empty.
+     */
+    public static AppConfig of(String databaseUrl, String databaseUser, String databasePassword) {
+        // Preserve the password exactly as supplied, including leading/trailing whitespace.
+        Optional<String> passwordOpt = (databasePassword == null || databasePassword.isBlank())
+                ? Optional.empty()
+                : Optional.of(databasePassword);
+        return new AppConfig(
+                firstNonBlank(databaseUrl, DEFAULT_DB_URL),
+                firstNonBlank(databaseUser, "smartslot_app"),
+                passwordOpt);
+    }
+
+    /**
      * Loads configuration from environment variables with safe defaults.
-     * Missing password is allowed in Phase 1 because no JDBC connection is opened.
+     * Missing password is allowed because no JDBC connection is opened at startup.
      */
     public static AppConfig fromEnvironment() {
         String url = firstNonBlank(System.getenv(ENV_DB_URL), DEFAULT_DB_URL);
         String user = firstNonBlank(System.getenv(ENV_DB_USER), "smartslot_app");
         String password = System.getenv(ENV_DB_PASSWORD);
-        Optional<String> passwordOpt = (password == null || password.isBlank())
-                ? Optional.empty()
-                : Optional.of(password);
-        return new AppConfig(url, user, passwordOpt);
+        return of(url, user, password);
     }
 
     public String getDatabaseUrl() {
@@ -64,13 +77,53 @@ public final class AppConfig {
     }
 
     /**
-     * Returns true when Phase 2+ connectivity prerequisites appear complete.
+     * Returns true when connectivity prerequisites appear complete.
      * Presence of credentials does not imply a live connection was tested.
      */
     public boolean isDatabaseConfigComplete() {
         return !databaseUrl.isBlank()
                 && !databaseUser.isBlank()
                 && databasePassword.isPresent();
+    }
+
+    /**
+     * Validates that database configuration is complete for JDBC access.
+     */
+    public AppConfig requireCompleteDatabaseConfig() {
+        if (databaseUrl.isBlank()) {
+            throw new ConfigurationException("SMARTSLOT_DB_URL is missing or blank.");
+        }
+        if (databaseUser.isBlank()) {
+            throw new ConfigurationException("SMARTSLOT_DB_USER is missing or blank.");
+        }
+        if (databasePassword.isEmpty()) {
+            throw new ConfigurationException(
+                    "SMARTSLOT_DB_PASSWORD is missing. Configure it in the local environment; do not paste it into chat.");
+        }
+        if (!databaseUrl.contains("smartslot_db")) {
+            throw new ConfigurationException("SMARTSLOT_DB_URL must target smartslot_db.");
+        }
+        String lower = databaseUrl.toLowerCase();
+        if (lower.contains("usessl=false") || lower.contains("allowpublickeyretrieval=true")) {
+            throw new ConfigurationException(
+                    "SMARTSLOT_DB_URL must not disable TLS or enable allowPublicKeyRetrieval.");
+        }
+        return this;
+    }
+
+    /**
+     * Password accessor for DataSource construction only. Never log the return value.
+     */
+    public String requireDatabasePassword() {
+        return requireCompleteDatabaseConfig().databasePassword.orElseThrow();
+    }
+
+    @Override
+    public String toString() {
+        return "AppConfig{databaseUrl='" + databaseUrl
+                + "', databaseUser='" + databaseUser
+                + "', databasePasswordConfigured=" + databasePassword.isPresent()
+                + "}";
     }
 
     private static String firstNonBlank(String primary, String fallback) {

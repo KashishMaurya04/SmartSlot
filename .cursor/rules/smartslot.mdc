@@ -52,11 +52,16 @@ Before implementing:
 
 ## Database & UNRELATED_COHOSTED_APP protection
 
-- Use only `smartslot_db` and runtime user `smartslot_app`.
+- Use only `smartslot_db` and runtime user `'smartslot_app'@'localhost'`.
+- Approved MVP schema: **exactly 16** base tables (V001). Extra tables need approval.
+- Canonical DDL: `database/migrations/V001__initial_schema.sql`.
 - Never use `root` or `local_mysql_admin` in application runtime code.
 - Never access, modify, or reset UNRELATED_COHOSTED_APP (`<user-home>\UNRELATED_APP_WORKSPACE`) or unrelated DBs.
 - Do not stop/restart MySQL or change shared server config without explicit approval.
-- Schema/migrations are admin-only; runtime grants are SELECT/INSERT/UPDATE/DELETE.
+- Schema/migrations are admin-only; runtime grants are SELECT/INSERT/UPDATE/DELETE only.
+- No destructive SQL (DROP DATABASE/TABLE, TRUNCATE) without separate authorization.
+- No passwords in SQL, source, logs, Git, or chat.
+- JDBC: DataSource + try-with-resources + PreparedStatement; no shared static Connection.
 
 ## Security
 
