@@ -4,6 +4,37 @@ All notable changes to SmartSlot are documented in this file.
 
 ## [Unreleased]
 
+### Completed — Phase 3 formal closure (2026-12-02)
+
+- Operator evidence: two consecutive `mvn -Pdb-it verify` → **95 + 26 = 121/121**; `INTEGRATION_EXIT_CODE=0`
+- Smoke `phase3-admin`: **688** / users=1; `SMOKE_EXIT_CODE=0`
+- Administrator preserved (id=62, username=`admin`); operational tables empty
+- Dashboard/shell accepted via operator screenshots (8 KPIs, full labels, chart, Connected status)
+- Docs: `PHASE_3_FINAL_ACCEPTANCE_REPORT.md`; ADR-027 dual baselines (687 / 688)
+- ADR-025 limitations preserved; Phase 4 not started
+
+### Fixed — Phase 3 integration baseline total assertions (687 → 688)
+
+- Operator `mvn -Pdb-it verify`: 24/26 IT passed; `BaselinePreservationIT` and `DatabaseSafetyGuardIT` failed on hardcoded total **687** while DB had **688**
+- Centralized Phase 2 (687/users=0) and Phase 3 (688/users=1) baselines in `IntegrationDbSupport`; Failsafe uses `EXPECTED_TOTAL_RECORDS`
+- Added offline `AcceptedBaselineDefinitionTest`; administrator preserved (no delete/recreate; no admin id hardcoding)
+
+### Changed — Phase 3 UI/UX refinement for demonstration readiness
+
+- Content-aware primary/secondary button sizing (fixes truncated Refresh/Logout/quick actions)
+- Compact 2×4 dashboard KPI grid; improved weekly-demand chart (zero-based scale, values, gridlines, total)
+- Sidebar hover/spacing polish; friendly Connected status with diagnostic tooltip
+- Integration baseline updated to post-bootstrap **688 / users=1** (legitimate admin preserved)
+
+### Added — Phase 3 authentication, dashboard and administrator UI
+
+- PBKDF2-HMAC-SHA256 password hashing (`PasswordHasher`) and password policy
+- `AuthenticationService`, `SessionManager`, process-local login throttle
+- Explicit `AdminBootstrap` first-admin utility (operator-authorized; admin id=62 created)
+- FlatLaf login, application shell, dashboard with live MySQL metrics
+- Offline unit coverage expanded (95 Surefire tests at Phase 3 closure)
+- Docs: Phase 3 implementation report, bootstrap guide, acceptance checklist
+
 ### Completed — Phase 2 formal closure (2026-12-01)
 
 - Operator live verification: Surefire 41 + Failsafe 22 = **63/63** passed; `INTEGRATION_EXIT_CODE=0`

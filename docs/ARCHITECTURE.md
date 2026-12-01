@@ -143,7 +143,7 @@ MVP targets single-institution local use. Horizontal scaling is out of scope. Pe
 
 ## Architectural Decisions
 
-See `DECISION_LOG.md` (ADR-001…ADR-025).
+See `DECISION_LOG.md` (ADR-001…ADR-026).
 
 ## Phase 2 persistence boundary (closed 2026-12-01)
 
@@ -152,3 +152,12 @@ See `DECISION_LOG.md` (ADR-001…ADR-025).
 - Runtime account DML-only; no schema changes from application code
 - ADR-025: composite timetable parent FK retained; DAO same-term parent consistency is a temporary MCA mitigation, not production DB integrity
 - Ancestry-cycle validation and academic-term immutability required before user-facing timetable versioning
+
+## Phase 3 desktop shell (closed 2026-12-02)
+
+- `ApplicationContext` composition root; `DesktopApplicationController` login↔shell lifecycle
+- UI must not run SQL; auth/dashboard services use TransactionManager on background workers
+- Local `SessionManager` (not JWT); logout clears session generation to ignore stale callbacks
+- Future academic modules are sidebar placeholders until Phase 4+
+- Live baseline: **688** records / users=1 after authorized AdminBootstrap (Phase 2 seed remains **687** / users=0 historically)
+- ADR-025 limitations unchanged; ADR-026 covers PBKDF2 + explicit bootstrap

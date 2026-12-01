@@ -45,8 +45,12 @@ class DatabaseSafetyGuardIT {
     void schema_hasExactlySixteenTablesMatchingBaseline() {
         assertEquals(16, baselineCounts.size());
         assertEquals(IntegrationDbSupport.EXPECTED_BASELINE, baselineCounts);
-        int total = baselineCounts.values().stream().mapToInt(Integer::intValue).sum();
-        assertEquals(687, total);
+        assertEquals(
+                IntegrationDbSupport.AcceptedBaseline.PHASE3_POST_BOOTSTRAP,
+                IntegrationDbSupport.resolveSupportedBaseline(baselineCounts));
+        int total = IntegrationDbSupport.totalRecords(baselineCounts);
+        assertEquals(IntegrationDbSupport.EXPECTED_TOTAL_RECORDS, total);
+        assertEquals(688, IntegrationDbSupport.EXPECTED_TOTAL_RECORDS);
     }
 
     @Test

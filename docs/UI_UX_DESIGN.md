@@ -1,112 +1,37 @@
 # SmartSlot — UI/UX Design
 
-> Phase 1 implements only a minimal foundation window. This document defines the target desktop UX for later phases.
-
-## Visual Design Principles
-
-- Clarity over decoration
-- One primary action per screen region
-- Immediate, plain-language feedback for conflicts
-- Consistent spacing and typography via FlatLaf
-- Avoid dashboard clutter in the first viewport of each workflow
-
-## Color Palette (proposed)
+## Phase 3 visual system
 
 | Token | Hex | Use |
 |---|---|---|
-| `--bg` | `#F7F8FA` | Application background |
-| `--surface` | `#FFFFFF` | Panels/forms |
-| `--primary` | `#1F4E79` | Primary actions, sidebar active |
-| `--primary-hover` | `#163A5A` | Hover |
-| `--accent` | `#2A9D8F` | Success / positive quality |
-| `--warning` | `#C97B14` | Soft warnings |
-| `--danger` | `#B42318` | Hard conflicts |
-| `--text` | `#1A1A1A` | Body |
-| `--muted` | `#5C6770` | Secondary text |
-| `--border` | `#D7DCE2` | Dividers |
+| Sidebar | `#14243D` | Navigation background |
+| Primary | `#2563EB` | Primary actions |
+| Primary hover | `#1D4ED8` | Hover |
+| Workspace | `#F1F5F9` | Main background |
+| Cards | `#FFFFFF` | Panels / KPI cards |
+| Text primary | `#0F172A` | Headings / body |
+| Text secondary | `#64748B` | Muted labels |
+| Borders | `#E2E8F0` | Dividers |
+| Success / Warning / Error | `#16A34A` / `#D97706` / `#DC2626` | Status |
 
-Avoid generic purple-glow aesthetics; keep an academic professional look.
+Typography: Segoe UI with Dialog fallback (`UiTheme`).
 
-## Typography
+Tagline: **Plan smarter. Resolve conflicts. Schedule with confidence.**
 
-- UI font: FlatLaf default (Inter-like) / Segoe UI on Windows
-- Titles: 20–28pt semibold
-- Section headers: 14–16pt semibold
-- Body: 12–13pt
-- Monospace for codes (faculty/room IDs) where helpful
+## Layout refinements (post-bootstrap demo prep)
 
-## Spacing System
+- Buttons use content-aware preferred/minimum sizes (no frozen width that caused `Refre…` / `Logo…` truncation).
+- Header keeps Refresh/Logout outside compressing meta grids.
+- Dashboard uses a compact 2×4 KPI grid with institution vs selected-term captions.
+- Weekly demand chart: zero-based scale, gridlines, value labels, total; table includes total line.
+- Sidebar: tighter spacing, hover/selected states, smoother scrolling.
+- Footer shows friendly “Connected” / “Unavailable”; connection detail stays in tooltip.
+- Window sizing fits 1366×768 without oversized minimums; scroll when needed.
 
-8px base grid: 8 / 16 / 24 / 32 padding. Form rows 12–16px vertical gap.
+## Screens
 
-## Navigation
+- Login, authenticated shell, dashboard, Phase 4/5 module placeholders.
 
-Left sidebar (Phase 3+):
+## Phase 3 acceptance note (2026-12-02)
 
-- Dashboard
-- Departments / Faculty / Subjects / Batches / Rooms / Time Slots
-- Requirements
-- Generate Timetable
-- Conflicts & Repairs
-- Quality
-- Leaves & Substitutes (P1)
-- Algorithm Compare (P1)
-- Settings / Logout
-
-## Screen Blueprints (not implemented in Phase 1)
-
-### Dashboard
-
-KPI cards: active timetable status, unscheduled count, quality score, last solver run. Quick actions: Generate, View Conflicts.
-
-### Forms
-
-Label above field, inline validation, Save/Cancel. Required markers. Disable save while invalid.
-
-### Data Tables
-
-Sortable columns, search filter, row actions (Edit/Deactivate). Empty state with CTA.
-
-### Dialogs
-
-Modal for confirmations and short editors. Escape cancels. Destructive actions require confirm.
-
-### Timetable Grid
-
-Days as columns, periods as rows (or vice versa by view). Color by subject/department. Tooltips show faculty/room. Multi-period labs span visually.
-
-### Conflict Explanation Panel
-
-List of conflicts with severity chips, entity chips, explanation paragraph, “Show related cell” action.
-
-### Repair Recommendation Panel
-
-Ranked list: score, delta quality, disruption, explanation, Apply (validates again).
-
-### Algorithm Comparison
-
-Table: algorithm, status, completeness, quality, duration, select winner.
-
-### Substitute Finder
-
-Leave context → ranked substitutes with reasons for exclusion of invalid candidates.
-
-## Feedback States
-
-- Loading: indeterminate progress + cancel for long solves
-- Empty: illustration/text + action
-- Error: non-technical summary + optional details expander (no secrets)
-
-## Accessibility
-
-- Contrast ≥ WCAG AA where practical
-- Keyboard: Tab order, Enter submits focused form, Esc closes dialogs
-- Do not rely on color alone for conflict severity (icons/text)
-
-## Resizing
-
-Minimum ~1024×700. Sidebar collapses to icons under ~1100px width. Tables scroll horizontally if needed.
-
-## Phase 1 Actual UI
-
-FoundationFrame: app name, subtitle, version, foundation-running message. FlatLightLaf.
+Operator screenshots confirmed: authenticated dashboard, eight KPI cards, full Refresh/Logout/quick-action labels, weekly demand chart (values/gridlines, total 63), Connected status, Availability selection, truthful Phase 4 placeholder. Remaining login/session checklist items require explicit operator confirmation before being marked passed.

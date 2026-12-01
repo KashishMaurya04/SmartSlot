@@ -37,6 +37,13 @@ Provide confidence that business rules, scheduling constraints, and security-sen
 - Distinguish raw-SQL CHECK assertions (`SQLException` / vendor 3819 / constraint name) from DAO-translated `DataIntegrityException`
 - Operator reproduced composite self-FK acceptance (`FK_DIAGNOSTIC_RESULT=ACCEPTED`); DAO parent-consistency tests remain mandatory
 - Phase 2 closure evidence (operator, 2026-12-01): Surefire 41 + Failsafe 22 = **63/63** passed; post-IT smoke **687/687**
+- Phase 3 offline: PasswordHasher/Policy, LoginThrottle, SessionManager, AuthenticationService, AdminBootstrapService, dashboard metrics (Surefire expanded)
+- Phase 3 live: `AuthIntegrationIT` rollback-only user fixtures + dashboard metric reads; AdminBootstrap excluded from automation
+- Smoke modes: `phase2` (687/users=0) and `phase3-admin` (688/users=1)
+- Integration baselines centralized in `IntegrationDbSupport`: `PHASE2_PRE_BOOTSTRAP_BASELINE` (687) and `PHASE3_POST_BOOTSTRAP_BASELINE` / `EXPECTED_BASELINE` (688); live Phase 3 Failsafe requires post-bootstrap + legitimate ACTIVE ADMIN
+- Offline `AcceptedBaselineDefinitionTest` locks supported totals and rejects unsupported / leaked states without reading live counts
+- Do not hardcode historical total 687 in Phase 3 IT assertions; use `EXPECTED_TOTAL_RECORDS`
+- Phase 3 closure evidence (operator, 2026-12-02): two consecutive `mvn -Pdb-it verify` → Surefire **95** + Failsafe **26** = **121/121**; smoke `phase3-admin` **688/688**; `INTEGRATION_EXIT_CODE=0`, `SMOKE_EXIT_CODE=0`
 
 ## Constraint Validation Testing
 

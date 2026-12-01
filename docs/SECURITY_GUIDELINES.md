@@ -86,3 +86,14 @@
 - ADR-025 app-side timetable parent checks do not replace DB integrity for direct SQL
 - Do not enable/disable `foreign_key_checks` or change `innodb_native_foreign_keys` for SmartSlot convenience
 - Credentials stay in the private environment only; never commit `.env` or passwords
+
+## Phase 3 authentication notes
+
+- Store only PBKDF2-HMAC-SHA256 encodings (`pbkdf2-sha256$1$iterations$salt$key`)
+- Default 600,000 iterations; 16-byte salt; 32-byte key; constant-time compare
+- Minimum password length 15; never trim or silently truncate
+- Generic invalid-credentials messages; process-local throttle is not distributed protection
+- First admin via `AdminBootstrap` only with explicit authorization; no default passwords
+- Never log passwords, hashes, or raw credentials
+- Phase 3 closed 2026-12-02 with one legitimate ACTIVE ADMIN (id=62, username=`admin`); do not re-bootstrap or delete
+- ADR-025 composite FK / DAO parent-consistency limitations remain in force

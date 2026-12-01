@@ -342,3 +342,27 @@ No replacement CHECK. Comments in V001 document Java enforcement responsibility.
 | Alternatives | Enable `innodb_native_foreign_keys` globally; drop composite FK; rely only on IT expectations |
 | Reason | App path must reject invalid parents for demonstration integrity even when SQL-layer composite self-FK accepts cross-term rows under current server settings |
 | Consequences | Direct SQL bypasses app guard; not a production-grade DB integrity guarantee; multi-record ancestry-cycle validation and academic-term immutability are mandatory before user-facing timetable versioning |
+
+## ADR-026 — PBKDF2 password hashing and explicit admin bootstrap
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-01 |
+| Status | Accepted (Phase 3 closed 2026-12-02) |
+| Context | `users` starts empty; desktop admin auth required without web SSO |
+| Decision | PBKDF2-HMAC-SHA256 versioned encodings; 600k iterations default; first admin via explicit `AdminBootstrap` only; generic auth errors + process-local throttle |
+| Alternatives | Argon2id library; auto-create default admin; bcrypt |
+| Reason | Uses JDK crypto only; avoids default credentials; keeps bootstrap operator-controlled |
+| Consequences | Login CPU cost on workers; bootstrap must be authorized separately; throttle is not cluster-wide |
+
+## ADR-027 — Dual supported integration baselines (687 / 688)
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-02 |
+| Status | Accepted |
+| Context | After authorized AdminBootstrap, live DB has users=1 / total 688; Phase 2 historical baseline remains 687 / users=0 |
+| Decision | Centralize `PHASE2_PRE_BOOTSTRAP_BASELINE` and `PHASE3_POST_BOOTSTRAP_BASELINE` in `IntegrationDbSupport`; Phase 3 Failsafe requires post-bootstrap + legitimate ACTIVE ADMIN; smoke modes `phase2` and `phase3-admin` |
+| Alternatives | Always expect 687; derive expectations from live counts; delete admin for IT |
+| Reason | Preserves academic seed integrity and the legitimate administrator without concealing leaks |
+| Consequences | Hardcoded total 687 in Phase 3 IT assertions is invalid; unsupported baselines fail closed |

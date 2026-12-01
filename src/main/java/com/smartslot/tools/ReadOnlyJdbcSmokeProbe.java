@@ -28,8 +28,11 @@ import java.util.Map;
  *
  * Exit codes: 0 success, 2 missing/incomplete config, 3 connectivity/health failure, 4 count mismatch.
  * <p>
- * Phase 2 baseline mode expects all 16 tables at the accepted Stage 2D counts (687 total).
- * Later development may legitimately populate operational tables; use baseline mode only for Phase 2 closure.
+ * Modes ({@code -Dsmartslot.smoke.mode=...}):
+ * <ul>
+ *   <li>{@code phase2} (default) — users=0, total=687</li>
+ *   <li>{@code phase3-admin} — users=1, total=688 after authorized AdminBootstrap</li>
+ * </ul>
  */
 public final class ReadOnlyJdbcSmokeProbe {
 
@@ -57,9 +60,10 @@ public final class ReadOnlyJdbcSmokeProbe {
 
     public static void main(String[] args) {
         System.out.println("ReadOnlyJdbcSmokeProbe starting (Swing not launched).");
-        System.out.println("mode=PHASE2_BASELINE_ACCEPTANCE");
+        String mode = System.getProperty("smartslot.smoke.mode", "phase2");
+        System.out.println("mode=" + mode);
         try {
-            int exitCode = run();
+            int exitCode = run(mode);
             System.exit(exitCode);
         } catch (ConfigurationException ex) {
             System.err.println("CONFIG_ERROR: " + safeMessage(ex));
@@ -78,7 +82,10 @@ public final class ReadOnlyJdbcSmokeProbe {
         }
     }
 
-    private static int run() {
+    private static int run(String mode) {
+        Map<String, Integer> expectedCounts = expectedCountsForMode(mode);
+        int expectedTotal = expectedCounts.values().stream().mapToInt(Integer::intValue).sum();
+
         AppConfig config = AppConfig.fromEnvironment();
         if (!config.isDatabaseConfigComplete()) {
             System.err.println("PENDING: SMARTSLOT_DB_PASSWORD (and related env) not configured.");
@@ -106,7 +113,7 @@ public final class ReadOnlyJdbcSmokeProbe {
 
         Map<String, Integer> actual = new LinkedHashMap<>();
         factory.getTransactionManager().executeInTransaction(connection -> {
-            for (String table : PHASE2_BASELINE_COUNTS.keySet()) {
+            for (String table : expectedCounts.keySet()) {
                 actual.put(table, count(connection, table));
             }
 
@@ -134,7 +141,7 @@ public final class ReadOnlyJdbcSmokeProbe {
 
         boolean countsOk = true;
         int total = 0;
-        for (Map.Entry<String, Integer> expected : PHASE2_BASELINE_COUNTS.entrySet()) {
+        for (Map.Entry<String, Integer> expected : expectedCounts.entrySet()) {
             int value = actual.getOrDefault(expected.getKey(), -1);
             total += Math.max(value, 0);
             boolean match = value == expected.getValue();
@@ -145,15 +152,30 @@ public final class ReadOnlyJdbcSmokeProbe {
                 countsOk = false;
             }
         }
-        System.out.println("count.total=" + total + " expected=687 match=" + (total == 687));
+        System.out.println("count.total=" + total + " expected=" + expectedTotal
+                + " match=" + (total == expectedTotal));
 
-        if (!countsOk || total != 687) {
-            System.err.println("FAIL: one or more of the 16 Phase 2 baseline table counts did not match.");
+        if (!countsOk || total != expectedTotal) {
+            System.err.println("FAIL: one or more of the 16 baseline table counts did not match mode=" + mode);
             return 4;
         }
 
-        System.out.println("SMOKE_OK: read-only JDBC Phase 2 baseline probe passed.");
+        System.out.println("SMOKE_OK: read-only JDBC baseline probe passed for mode=" + mode);
         return 0;
+    }
+
+    private static Map<String, Integer> expectedCountsForMode(String mode) {
+        if ("phase3-admin".equalsIgnoreCase(mode)) {
+            Map<String, Integer> counts = new LinkedHashMap<>(PHASE2_BASELINE_COUNTS);
+            counts.put("users", 1);
+            return counts;
+        }
+        if (mode == null || mode.isBlank() || "phase2".equalsIgnoreCase(mode)
+                || "PHASE2_BASELINE_ACCEPTANCE".equalsIgnoreCase(mode)) {
+            return PHASE2_BASELINE_COUNTS;
+        }
+        throw new ConfigurationException("Unknown smartslot.smoke.mode: " + mode
+                + " (supported: phase2, phase3-admin)");
     }
 
     private static int count(Connection connection, String table) throws java.sql.SQLException {

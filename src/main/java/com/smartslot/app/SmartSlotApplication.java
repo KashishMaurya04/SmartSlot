@@ -2,18 +2,19 @@ package com.smartslot.app;
 
 import com.formdev.flatlaf.FlatLightLaf;
 import com.smartslot.config.AppConfig;
-import com.smartslot.ui.frame.FoundationFrame;
+import com.smartslot.controller.DesktopApplicationController;
+import com.smartslot.ui.theme.UiTheme;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
 
 /**
- * SmartSlot application entry point.
+ * SmartSlot application entry point — launches the login experience on the EDT.
  * <p>
- * Phase 1 responsibilities: configure FlatLaf, start Swing on the EDT,
- * and show the foundation smoke-test window. No JDBC connection is opened.
+ * No JDBC connection is opened until authentication or dashboard work requires it.
+ * Administrator accounts are never auto-created; use {@code AdminBootstrap} with authorization.
  */
 public final class SmartSlotApplication {
 
@@ -26,22 +27,27 @@ public final class SmartSlotApplication {
         try {
             AppConfig config = AppConfig.fromEnvironment();
             log.info("Starting {} {}", AppConfig.APP_NAME, AppConfig.APP_VERSION);
-            log.info("Database config complete for later phases: {}", config.isDatabaseConfigComplete());
+            log.info("Database config complete: {}", config.isDatabaseConfigComplete());
 
             if (!FlatLightLaf.setup()) {
                 log.warn("FlatLaf setup returned false; continuing with current Look and Feel");
             }
-            UIManager.put("Button.arc", 8);
-            UIManager.put("Component.arc", 8);
+
+            ApplicationContext context = new ApplicationContext(config);
+            DesktopApplicationController controller = new DesktopApplicationController(context);
 
             SwingUtilities.invokeLater(() -> {
                 try {
-                    FoundationFrame frame = new FoundationFrame();
-                    frame.setVisible(true);
-                    log.info("Foundation window displayed");
+                    UiTheme.applyFlatLafDefaults();
+                    controller.start();
+                    log.info("Login window displayed");
                 } catch (RuntimeException uiEx) {
-                    log.error("Failed to display foundation window", uiEx);
-                    System.err.println("SmartSlot UI failed to start. See logs for details.");
+                    log.error("Failed to display SmartSlot UI", uiEx);
+                    JOptionPane.showMessageDialog(
+                            null,
+                            "SmartSlot UI failed to start. See logs for details.",
+                            AppConfig.APP_NAME,
+                            JOptionPane.ERROR_MESSAGE);
                     System.exit(1);
                 }
             });

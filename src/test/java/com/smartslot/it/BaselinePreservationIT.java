@@ -9,7 +9,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * Final IT: re-verify Stage 2D baseline after all other integration tests.
+ * Final IT: re-verify the accepted Phase 3 post-bootstrap baseline after other integration tests.
  * Keep this class name last alphabetically among *IT where practical;
  * Failsafe order is not strictly guaranteed, so assertions are absolute.
  */
@@ -26,8 +26,12 @@ class BaselinePreservationIT {
     void allSixteenTableCounts_matchAcceptedBaseline() {
         Map<String, Integer> counts = IntegrationDbSupport.tableCounts(factory);
         assertEquals(IntegrationDbSupport.EXPECTED_BASELINE, counts);
-        int total = counts.values().stream().mapToInt(Integer::intValue).sum();
-        assertEquals(687, total);
+        assertEquals(
+                IntegrationDbSupport.AcceptedBaseline.PHASE3_POST_BOOTSTRAP,
+                IntegrationDbSupport.resolveSupportedBaseline(counts));
+        int total = IntegrationDbSupport.totalRecords(counts);
+        assertEquals(IntegrationDbSupport.EXPECTED_TOTAL_RECORDS, total);
+        assertEquals(688, IntegrationDbSupport.EXPECTED_TOTAL_RECORDS);
     }
 
     @Test

@@ -30,8 +30,20 @@ public final class IntegrationDbSupport {
 
     public static final String IT_MARKER = "smartslot.db.it";
 
-    public static final Map<String, Integer> EXPECTED_BASELINE = Map.ofEntries(
-            Map.entry("users", 0),
+    /**
+     * Explicitly supported integration baselines.
+     * Live Phase 3 Failsafe expects {@link #PHASE3_POST_BOOTSTRAP} after authorized AdminBootstrap.
+     * {@link #PHASE2_PRE_BOOTSTRAP} remains the historical Stage 2D seed-only state.
+     */
+    public enum AcceptedBaseline {
+        PHASE2_PRE_BOOTSTRAP,
+        PHASE3_POST_BOOTSTRAP
+    }
+
+    /**
+     * Shared academic + operational seed counts (Stage 2D). Users are baseline-mode specific.
+     */
+    private static final Map<String, Integer> ACADEMIC_AND_OPERATIONAL_COUNTS = Map.ofEntries(
             Map.entry("academic_terms", 2),
             Map.entry("departments", 3),
             Map.entry("batches", 5),
@@ -48,9 +60,61 @@ public final class IntegrationDbSupport {
             Map.entry("substitutions", 0),
             Map.entry("solver_runs", 0));
 
+    /** Phase 2 pre-bootstrap: seed only, zero users, total 687. */
+    public static final Map<String, Integer> PHASE2_PRE_BOOTSTRAP_BASELINE = baselineWithUsers(0);
+
+    /**
+     * Phase 3 post-bootstrap: exactly one legitimate ACTIVE ADMIN, total 688.
+     * Academic and empty operational counts match Phase 2.
+     */
+    public static final Map<String, Integer> PHASE3_POST_BOOTSTRAP_BASELINE = baselineWithUsers(1);
+
+    /**
+     * Authoritative expectation for the live Phase 3 Failsafe suite (post-bootstrap).
+     * Do not replace with observed live counts.
+     */
+    public static final Map<String, Integer> EXPECTED_BASELINE = PHASE3_POST_BOOTSTRAP_BASELINE;
+
+    public static final int PHASE2_PRE_BOOTSTRAP_TOTAL = totalRecords(PHASE2_PRE_BOOTSTRAP_BASELINE);
+    public static final int PHASE3_POST_BOOTSTRAP_TOTAL = totalRecords(PHASE3_POST_BOOTSTRAP_BASELINE);
+    /** Expected total for {@link #EXPECTED_BASELINE} (688 after authorized bootstrap). */
+    public static final int EXPECTED_TOTAL_RECORDS = PHASE3_POST_BOOTSTRAP_TOTAL;
+
     public static final List<String> TABLE_ORDER = List.copyOf(EXPECTED_BASELINE.keySet());
 
     private IntegrationDbSupport() {
+    }
+
+    private static Map<String, Integer> baselineWithUsers(int users) {
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        counts.put("users", users);
+        counts.putAll(ACADEMIC_AND_OPERATIONAL_COUNTS);
+        return Map.copyOf(counts);
+    }
+
+    public static int totalRecords(Map<String, Integer> counts) {
+        return counts.values().stream().mapToInt(Integer::intValue).sum();
+    }
+
+    /**
+     * Accepts only the two explicitly supported baselines. Rejects arbitrary or partial matches.
+     */
+    public static AcceptedBaseline resolveSupportedBaseline(Map<String, Integer> counts) {
+        if (PHASE3_POST_BOOTSTRAP_BASELINE.equals(counts)) {
+            return AcceptedBaseline.PHASE3_POST_BOOTSTRAP;
+        }
+        if (PHASE2_PRE_BOOTSTRAP_BASELINE.equals(counts)) {
+            return AcceptedBaseline.PHASE2_PRE_BOOTSTRAP;
+        }
+        throw new IllegalStateException(
+                "Unsupported database baseline state. Accepted totals are "
+                        + PHASE2_PRE_BOOTSTRAP_TOTAL + " (users=0) or "
+                        + PHASE3_POST_BOOTSTRAP_TOTAL + " (users=1 ACTIVE ADMIN). Observed="
+                        + counts);
+    }
+
+    public static boolean looksLikeLeakedItUsername(String username) {
+        return username != null && username.toLowerCase().startsWith("it_");
     }
 
     public static void requireLiveItMode() {
@@ -93,6 +157,12 @@ public final class IntegrationDbSupport {
         if (counts.size() != 16) {
             throw new IllegalStateException("Expected 16 tables, found " + counts.size());
         }
+        AcceptedBaseline resolved = resolveSupportedBaseline(counts);
+        if (resolved != AcceptedBaseline.PHASE3_POST_BOOTSTRAP) {
+            throw new IllegalStateException(
+                    "Phase 3 Failsafe requires post-bootstrap baseline (users=1, total="
+                            + PHASE3_POST_BOOTSTRAP_TOTAL + "), but resolved " + resolved);
+        }
         for (Map.Entry<String, Integer> expected : EXPECTED_BASELINE.entrySet()) {
             Integer actual = counts.get(expected.getKey());
             if (!Objects.equals(expected.getValue(), actual)) {
@@ -101,6 +171,43 @@ public final class IntegrationDbSupport {
                                 + ": expected " + expected.getValue() + " actual " + actual);
             }
         }
+        assertLegitimateAdministratorPresent(factory);
+    }
+
+    /**
+     * Ensures the single users row is a legitimate ADMIN account, not a leaked IT fixture.
+     * Does not delete or modify the administrator.
+     */
+    public static void assertLegitimateAdministratorPresent(PersistenceFactory factory) {
+        factory.getTransactionManager().executeInTransaction(
+                (com.smartslot.db.TransactionCallback<Void>) connection -> {
+                    try (PreparedStatement ps = connection.prepareStatement(
+                            "SELECT username, role, status FROM users");
+                         ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) {
+                            throw new IllegalStateException(
+                                    "Safety guard failed: expected one administrator, found none.");
+                        }
+                        String username = rs.getString("username");
+                        String role = rs.getString("role");
+                        String status = rs.getString("status");
+                        if (rs.next()) {
+                            throw new IllegalStateException(
+                                    "Safety guard failed: more than one users row present.");
+                        }
+                        if (looksLikeLeakedItUsername(username)) {
+                            throw new IllegalStateException(
+                                    "Safety guard failed: users row looks like a leaked IT fixture ("
+                                            + username + ").");
+                        }
+                        if (!"ADMIN".equals(role) || !"ACTIVE".equals(status)) {
+                            throw new IllegalStateException(
+                                    "Safety guard failed: expected ACTIVE ADMIN, found role="
+                                            + role + " status=" + status);
+                        }
+                    }
+                    return null;
+                });
     }
 
     /**
