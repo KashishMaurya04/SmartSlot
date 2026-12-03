@@ -2,18 +2,42 @@ package com.smartslot.app;
 
 import com.smartslot.config.AppConfig;
 import com.smartslot.dao.jdbc.JdbcAcademicTermDao;
+import com.smartslot.dao.jdbc.JdbcBatchDao;
 import com.smartslot.dao.jdbc.JdbcDashboardRepository;
+import com.smartslot.dao.jdbc.JdbcDependencyDao;
+import com.smartslot.dao.jdbc.JdbcDepartmentDao;
+import com.smartslot.dao.jdbc.JdbcFacultyAvailabilityDao;
+import com.smartslot.dao.jdbc.JdbcFacultyDao;
+import com.smartslot.dao.jdbc.JdbcFacultySubjectDao;
+import com.smartslot.dao.jdbc.JdbcRoomDao;
+import com.smartslot.dao.jdbc.JdbcSubjectDao;
+import com.smartslot.dao.jdbc.JdbcTeachingRequirementDao;
+import com.smartslot.dao.jdbc.JdbcTimeSlotDao;
 import com.smartslot.dao.jdbc.JdbcUserDao;
 import com.smartslot.db.PersistenceFactory;
+import com.smartslot.db.TransactionManager;
 import com.smartslot.security.LoginThrottle;
 import com.smartslot.security.PasswordHasher;
+import com.smartslot.service.AcademicTermService;
 import com.smartslot.service.AdminBootstrapService;
 import com.smartslot.service.AuthenticationService;
+import com.smartslot.service.BatchService;
 import com.smartslot.service.DashboardService;
+import com.smartslot.service.DepartmentService;
+import com.smartslot.service.FacultyAvailabilityService;
+import com.smartslot.service.FacultyService;
+import com.smartslot.service.QualificationService;
+import com.smartslot.service.RoomService;
+import com.smartslot.service.SchedulingReadinessService;
+import com.smartslot.service.SubjectService;
+import com.smartslot.service.TeachingRequirementService;
+import com.smartslot.service.TimeSlotService;
 import com.smartslot.session.SessionManager;
+import com.smartslot.session.WorkingTermContext;
+import com.smartslot.util.AppClock;
 
 /**
- * Composition root for Phase 3 desktop application dependencies.
+ * Composition root for desktop application dependencies.
  */
 public final class ApplicationContext {
 
@@ -21,40 +45,91 @@ public final class ApplicationContext {
     private final PersistenceFactory persistenceFactory;
     private final PasswordHasher passwordHasher;
     private final SessionManager sessionManager;
+    private final WorkingTermContext workingTermContext;
+    private final AppClock clock;
     private final AuthenticationService authenticationService;
     private final DashboardService dashboardService;
     private final AdminBootstrapService adminBootstrapService;
+    private final AcademicServices academicServices;
 
     public ApplicationContext(AppConfig config) {
         this.config = config;
-        if (config.isDatabaseConfigComplete()) {
-            this.persistenceFactory = new PersistenceFactory(config);
-        } else {
-            this.persistenceFactory = null;
-        }
         this.passwordHasher = new PasswordHasher();
         this.sessionManager = new SessionManager();
-        LoginThrottle throttle = new LoginThrottle();
-        if (persistenceFactory != null) {
+        this.workingTermContext = new WorkingTermContext();
+        this.clock = AppClock.system();
+        if (config.isDatabaseConfigComplete()) {
+            this.persistenceFactory = new PersistenceFactory(config);
+            TransactionManager tm = persistenceFactory.getTransactionManager();
+            JdbcDependencyDao dependencyDao = new JdbcDependencyDao();
+            JdbcAcademicTermDao academicTermDao = persistenceFactory.academicTermDao();
+            JdbcDepartmentDao departmentDao = persistenceFactory.departmentDao();
+            JdbcFacultyDao facultyDao = persistenceFactory.facultyDao();
+            JdbcSubjectDao subjectDao = persistenceFactory.subjectDao();
+            JdbcBatchDao batchDao = persistenceFactory.batchDao();
+            JdbcRoomDao roomDao = persistenceFactory.roomDao();
+            JdbcTimeSlotDao timeSlotDao = persistenceFactory.timeSlotDao();
+            JdbcFacultySubjectDao facultySubjectDao = persistenceFactory.facultySubjectDao();
+            JdbcFacultyAvailabilityDao availabilityDao = persistenceFactory.facultyAvailabilityDao();
+            JdbcTeachingRequirementDao teachingRequirementDao = persistenceFactory.teachingRequirementDao();
+
+            LoginThrottle throttle = new LoginThrottle();
             this.authenticationService = new AuthenticationService(
-                    persistenceFactory.getTransactionManager(),
-                    persistenceFactory.userDao(),
-                    passwordHasher,
-                    throttle);
+                    tm, persistenceFactory.userDao(), passwordHasher, throttle);
             this.dashboardService = new DashboardService(
-                    persistenceFactory.getTransactionManager(),
+                    tm,
                     persistenceFactory.getHealthCheck(),
-                    new JdbcAcademicTermDao(),
-                    new JdbcDashboardRepository());
+                    academicTermDao,
+                    new JdbcDashboardRepository(),
+                    workingTermContext,
+                    clock);
             this.adminBootstrapService = new AdminBootstrapService(
-                    persistenceFactory.getTransactionManager(),
-                    persistenceFactory.getHealthCheck(),
-                    new JdbcUserDao(),
-                    passwordHasher);
+                    tm, persistenceFactory.getHealthCheck(), new JdbcUserDao(), passwordHasher);
+
+            AcademicTermService academicTermService = new AcademicTermService(
+                    tm, sessionManager, workingTermContext, academicTermDao, dependencyDao, clock);
+            DepartmentService departmentService = new DepartmentService(
+                    tm, sessionManager, departmentDao, dependencyDao);
+            FacultyService facultyService = new FacultyService(
+                    tm, sessionManager, facultyDao, departmentDao, dependencyDao);
+            SubjectService subjectService = new SubjectService(
+                    tm, sessionManager, subjectDao, departmentDao, dependencyDao);
+            BatchService batchService = new BatchService(
+                    tm, sessionManager, batchDao, departmentDao, roomDao, dependencyDao);
+            RoomService roomService = new RoomService(tm, sessionManager, roomDao, dependencyDao);
+            TimeSlotService timeSlotService = new TimeSlotService(
+                    tm, sessionManager, timeSlotDao, dependencyDao);
+            QualificationService qualificationService = new QualificationService(
+                    tm, sessionManager, facultySubjectDao, facultyDao, subjectDao, dependencyDao);
+            FacultyAvailabilityService availabilityService = new FacultyAvailabilityService(
+                    tm, sessionManager, availabilityDao, facultyDao, academicTermDao, timeSlotDao);
+            TeachingRequirementService teachingRequirementService = new TeachingRequirementService(
+                    tm, sessionManager, teachingRequirementDao, academicTermDao, batchDao, subjectDao,
+                    facultyDao, facultySubjectDao, dependencyDao);
+            SchedulingReadinessService readinessService = new SchedulingReadinessService(
+                    tm, academicTermDao, teachingRequirementDao, batchDao, subjectDao, facultyDao,
+                    facultySubjectDao, roomDao, timeSlotDao, availabilityDao, clock);
+
+            this.academicServices = new AcademicServices(
+                    sessionManager,
+                    workingTermContext,
+                    academicTermService,
+                    departmentService,
+                    facultyService,
+                    subjectService,
+                    batchService,
+                    roomService,
+                    timeSlotService,
+                    qualificationService,
+                    availabilityService,
+                    teachingRequirementService,
+                    readinessService);
         } else {
+            this.persistenceFactory = null;
             this.authenticationService = null;
             this.dashboardService = null;
             this.adminBootstrapService = null;
+            this.academicServices = null;
         }
     }
 
@@ -72,6 +147,14 @@ public final class ApplicationContext {
 
     public SessionManager getSessionManager() {
         return sessionManager;
+    }
+
+    public WorkingTermContext getWorkingTermContext() {
+        return workingTermContext;
+    }
+
+    public AppClock getClock() {
+        return clock;
     }
 
     public PasswordHasher getPasswordHasher() {
@@ -97,5 +180,12 @@ public final class ApplicationContext {
             throw new IllegalStateException("Database configuration is incomplete.");
         }
         return adminBootstrapService;
+    }
+
+    public AcademicServices getAcademicServices() {
+        if (academicServices == null) {
+            throw new IllegalStateException("Database configuration is incomplete.");
+        }
+        return academicServices;
     }
 }

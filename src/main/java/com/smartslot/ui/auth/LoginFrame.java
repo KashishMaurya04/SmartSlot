@@ -22,11 +22,12 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
-import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.Toolkit;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.util.Arrays;
 import java.util.Objects;
 
@@ -51,7 +52,12 @@ public final class LoginFrame extends JFrame {
     void checkDatabaseStatus(StatusCallback callback);
   }
 
+  private static final int FORM_WIDTH = 380;
+  private static final int MESSAGE_AREA_HEIGHT = 48;
+  private static final int FIELD_HEIGHT = 36;
+
   private final LoginActions actions;
+  private final Runnable onExitApplication;
   private final JTextField usernameField;
   private final PasswordFieldPanel passwordPanel;
   private final PrimaryButton signInButton;
@@ -63,23 +69,36 @@ public final class LoginFrame extends JFrame {
   private volatile boolean authenticating;
 
   public LoginFrame(LoginActions actions) {
+    this(actions, null);
+  }
+
+  public LoginFrame(LoginActions actions, Runnable onExitApplication) {
     super(AppConfig.APP_NAME + " — Sign in");
     this.actions = Objects.requireNonNull(actions, "actions");
+    this.onExitApplication = onExitApplication;
 
-    setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+    setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
     constrainSize(1000, 650);
     setLocationRelativeTo(null);
 
     usernameField = new JTextField(24);
     usernameField.setFont(UiTheme.font(13, Font.PLAIN));
+    usernameField.setPreferredSize(new Dimension(FORM_WIDTH, FIELD_HEIGHT));
+    usernameField.setMinimumSize(new Dimension(180, FIELD_HEIGHT));
 
     passwordPanel = new PasswordFieldPanel(24);
-    FormField userWrap = new FormField("Username", usernameField);
-    FormField pwWrap = new FormField("Password", passwordPanel);
+    passwordPanel.setPreferredSize(new Dimension(FORM_WIDTH, FIELD_HEIGHT));
+    passwordPanel.setMinimumSize(new Dimension(180, FIELD_HEIGHT));
+
+    FormField userWrap = new FormField("Username", usernameField, false);
+    FormField pwWrap = new FormField("Password", passwordPanel, false);
 
     signInButton = new PrimaryButton("Sign in");
     messageLabel = new JLabel(" ");
     messageLabel.setFont(UiTheme.font(12, Font.PLAIN));
+    messageLabel.setVerticalAlignment(JLabel.TOP);
+    messageLabel.setPreferredSize(new Dimension(FORM_WIDTH, MESSAGE_AREA_HEIGHT));
+    messageLabel.setMinimumSize(new Dimension(180, MESSAGE_AREA_HEIGHT));
 
     dbStatus = new StatusIndicator("Checking database…", StatusIndicator.State.UNKNOWN);
     loadingPanel = new LoadingPanel("Signing in…");
@@ -125,10 +144,16 @@ public final class LoginFrame extends JFrame {
     tagline.setFont(UiTheme.font(15, Font.PLAIN));
     tagline.setForeground(new Color(0xE2, 0xE8, 0xF0));
 
-    JPanel stack = new JPanel(new GridLayout(3, 1, 0, 12));
+    JPanel stack = new JPanel();
+    stack.setLayout(new javax.swing.BoxLayout(stack, javax.swing.BoxLayout.Y_AXIS));
     stack.setOpaque(false);
+    title.setAlignmentX(LEFT_ALIGNMENT);
+    subtitle.setAlignmentX(LEFT_ALIGNMENT);
+    tagline.setAlignmentX(LEFT_ALIGNMENT);
     stack.add(title);
+    stack.add(javax.swing.Box.createVerticalStrut(8));
     stack.add(subtitle);
+    stack.add(javax.swing.Box.createVerticalStrut(16));
     stack.add(tagline);
     brand.add(stack, BorderLayout.NORTH);
     return brand;
@@ -150,7 +175,19 @@ public final class LoginFrame extends JFrame {
     south.add(dbStatus, BorderLayout.WEST);
     south.add(version, BorderLayout.EAST);
 
-    form.add(centerCard, BorderLayout.CENTER);
+    JPanel centerWrap = new JPanel(new GridBagLayout());
+    centerWrap.setOpaque(false);
+    GridBagConstraints wrapConstraints = new GridBagConstraints();
+    wrapConstraints.gridx = 0;
+    wrapConstraints.gridy = 0;
+    wrapConstraints.weightx = 1;
+    wrapConstraints.weighty = 1;
+    wrapConstraints.fill = GridBagConstraints.NONE;
+    wrapConstraints.anchor = GridBagConstraints.CENTER;
+    centerCard.setMaximumSize(new Dimension(FORM_WIDTH + 24, Integer.MAX_VALUE));
+    centerWrap.add(centerCard, wrapConstraints);
+
+    form.add(centerWrap, BorderLayout.CENTER);
     form.add(south, BorderLayout.SOUTH);
     return form;
   }
@@ -158,6 +195,7 @@ public final class LoginFrame extends JFrame {
   private JPanel buildFormFields(FormField userWrap, FormField pwWrap) {
     JPanel fields = new JPanel(new GridBagLayout());
     fields.setOpaque(false);
+    fields.setPreferredSize(null);
 
     JLabel welcome = new JLabel("Welcome");
     welcome.setFont(UiTheme.font(26, Font.BOLD));
@@ -168,15 +206,26 @@ public final class LoginFrame extends JFrame {
     c.gridy = 0;
     c.weightx = 1;
     c.fill = GridBagConstraints.HORIZONTAL;
-    c.insets = new Insets(0, 0, 12, 0);
+    c.anchor = GridBagConstraints.NORTHWEST;
+    c.insets = new Insets(0, 0, 16, 0);
     fields.add(welcome, c);
+
     c.gridy++;
+    c.insets = new Insets(0, 0, 12, 0);
     fields.add(userWrap, c);
+
     c.gridy++;
+    c.insets = new Insets(0, 0, 16, 0);
     fields.add(pwWrap, c);
+
     c.gridy++;
+    c.insets = new Insets(0, 0, 10, 0);
     fields.add(signInButton, c);
+
     c.gridy++;
+    c.weighty = 0;
+    c.fill = GridBagConstraints.BOTH;
+    c.insets = new Insets(0, 0, 0, 0);
     fields.add(messageLabel, c);
     return fields;
   }
@@ -194,6 +243,18 @@ public final class LoginFrame extends JFrame {
         };
     usernameField.addKeyListener(enterKey);
     passwordPanel.getPasswordField().addKeyListener(enterKey);
+    addWindowListener(
+        new WindowAdapter() {
+          @Override
+          public void windowClosing(WindowEvent e) {
+            if (onExitApplication != null) {
+              onExitApplication.run();
+            } else {
+              dispose();
+              System.exit(0);
+            }
+          }
+        });
   }
 
   private void submitLogin() {
@@ -237,14 +298,23 @@ public final class LoginFrame extends JFrame {
                   setAuthenticating(false);
                   clearPassword();
                   showMessage(message, true);
+                  passwordPanel.getPasswordField().requestFocusInWindow();
                 });
           }
         });
   }
 
   public void showMessage(String message, boolean error) {
-    messageLabel.setText(message == null || message.isBlank() ? " " : message);
+    String text = message == null || message.isBlank() ? " " : message.trim();
+    if (error && text.length() > 42) {
+      messageLabel.setText(
+          "<html><body style='width:340px;color:#B91C1C'>" + escapeHtml(text) + "</body></html>");
+    } else {
+      messageLabel.setText(text);
+    }
     messageLabel.setForeground(error ? UiTheme.ERROR : UiTheme.TEXT_SECONDARY);
+    messageLabel.revalidate();
+    messageLabel.repaint();
   }
 
   public void setAuthenticating(boolean authenticating) {
@@ -293,7 +363,14 @@ public final class LoginFrame extends JFrame {
     Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
     int w = Math.min(width, screen.width - 48);
     int h = Math.min(height, screen.height - 80);
-    setMinimumSize(new Dimension(Math.min(720, w), Math.min(480, h)));
+    setMinimumSize(new Dimension(Math.min(720, w), Math.min(520, h)));
     setSize(w, h);
+  }
+
+  private static String escapeHtml(String text) {
+    return text.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace("\"", "&quot;");
   }
 }

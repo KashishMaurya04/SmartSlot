@@ -6,6 +6,7 @@ import com.smartslot.ui.components.ConfirmationDialog;
 import com.smartslot.ui.components.ModulePlaceholderPanel;
 import com.smartslot.ui.components.SidebarItem;
 import com.smartslot.ui.components.StatusIndicator;
+import com.smartslot.ui.support.UnsavedChangesGuard;
 import com.smartslot.ui.theme.UiTheme;
 
 import javax.swing.BorderFactory;
@@ -63,20 +64,44 @@ public final class MainShellFrame extends JFrame {
   private final JLabel versionLabel;
   private final Runnable onLogout;
   private final Runnable onRefreshDashboard;
+  private final Runnable onExitApplication;
+  private final Map<String, JPanel> phase4Modules;
   private Supplier<JPanel> dashboardSupplier;
   private DashboardHost dashboardHost;
+  private String currentModuleKey = MODULE_DASHBOARD;
 
   public MainShellFrame(
       String displayName,
       Runnable onLogout,
       Runnable onRefreshDashboard,
       Supplier<JPanel> dashboardContentSupplier) {
+    this(displayName, onLogout, onRefreshDashboard, dashboardContentSupplier, Map.of(), null);
+  }
+
+  public MainShellFrame(
+      String displayName,
+      Runnable onLogout,
+      Runnable onRefreshDashboard,
+      Supplier<JPanel> dashboardContentSupplier,
+      Map<String, JPanel> phase4Modules) {
+    this(displayName, onLogout, onRefreshDashboard, dashboardContentSupplier, phase4Modules, null);
+  }
+
+  public MainShellFrame(
+      String displayName,
+      Runnable onLogout,
+      Runnable onRefreshDashboard,
+      Supplier<JPanel> dashboardContentSupplier,
+      Map<String, JPanel> phase4Modules,
+      Runnable onExitApplication) {
     super(AppConfig.APP_NAME);
     this.onLogout = Objects.requireNonNull(onLogout, "onLogout");
     this.onRefreshDashboard =
         Objects.requireNonNull(onRefreshDashboard, "onRefreshDashboard");
     this.dashboardSupplier =
         Objects.requireNonNull(dashboardContentSupplier, "dashboardContentSupplier");
+    this.phase4Modules = phase4Modules == null ? Map.of() : Map.copyOf(phase4Modules);
+    this.onExitApplication = onExitApplication;
 
     setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
     constrainSize(1366, 850);
@@ -116,7 +141,7 @@ public final class MainShellFrame extends JFrame {
         new java.awt.event.WindowAdapter() {
           @Override
           public void windowClosing(java.awt.event.WindowEvent e) {
-            confirmLogout();
+            confirmExit();
           }
         });
   }
@@ -271,32 +296,19 @@ public final class MainShellFrame extends JFrame {
     dashboardHost = new DashboardHost(dashboardSupplier.get());
     workspaceCards.put(MODULE_DASHBOARD, dashboardHost);
 
-    workspaceCards.put(
-        MODULE_TERMS,
-        placeholder("Academic Terms", "Manage academic term lifecycle and active term selection.", "Phase 4"));
-    workspaceCards.put(
-        MODULE_DEPARTMENTS,
-        placeholder("Departments", "Maintain department master records.", "Phase 4"));
-    workspaceCards.put(
-        MODULE_FACULTY, placeholder("Faculty", "Faculty profiles and assignments.", "Phase 4"));
-    workspaceCards.put(
-        MODULE_SUBJECTS, placeholder("Subjects", "Subject catalog and metadata.", "Phase 4"));
-    workspaceCards.put(
-        MODULE_BATCHES, placeholder("Batches", "Student batches and sizes.", "Phase 4"));
-    workspaceCards.put(
-        MODULE_ROOMS, placeholder("Rooms", "Rooms, capacities, and types.", "Phase 4"));
-    workspaceCards.put(
-        MODULE_TIMESLOTS,
-        placeholder("Time Slots", "Bell schedule and slot templates.", "Phase 4"));
-    workspaceCards.put(
-        MODULE_QUALIFICATIONS,
-        placeholder("Qualifications", "Faculty–subject qualification mapping.", "Phase 4"));
-    workspaceCards.put(
-        MODULE_AVAILABILITY,
-        placeholder("Availability", "Faculty availability windows.", "Phase 4"));
-    workspaceCards.put(
-        MODULE_TEACHING_REQ,
-        placeholder("Teaching Requirements", "Periods required per batch/subject.", "Phase 4"));
+    putPhase4OrPlaceholder(
+        MODULE_TERMS, "Academic Terms", "Manage academic term lifecycle and active term selection.");
+    putPhase4OrPlaceholder(MODULE_DEPARTMENTS, "Departments", "Maintain department master records.");
+    putPhase4OrPlaceholder(MODULE_FACULTY, "Faculty", "Faculty profiles and assignments.");
+    putPhase4OrPlaceholder(MODULE_SUBJECTS, "Subjects", "Subject catalog and metadata.");
+    putPhase4OrPlaceholder(MODULE_BATCHES, "Batches", "Student batches and sizes.");
+    putPhase4OrPlaceholder(MODULE_ROOMS, "Rooms", "Rooms, capacities, and types.");
+    putPhase4OrPlaceholder(MODULE_TIMESLOTS, "Time Slots", "Bell schedule and slot templates.");
+    putPhase4OrPlaceholder(
+        MODULE_QUALIFICATIONS, "Qualifications", "Faculty–subject qualification mapping.");
+    putPhase4OrPlaceholder(MODULE_AVAILABILITY, "Availability", "Faculty availability windows.");
+    putPhase4OrPlaceholder(
+        MODULE_TEACHING_REQ, "Teaching Requirements", "Periods required per batch/subject.");
     workspaceCards.put(
         MODULE_TIMETABLES,
         placeholder("Timetables", "Generate and publish timetables.", "Phase 5"));
@@ -316,6 +328,12 @@ public final class MainShellFrame extends JFrame {
     }
   }
 
+  private void putPhase4OrPlaceholder(String key, String name, String description) {
+    JPanel module = phase4Modules.get(key);
+    workspaceCards.put(
+        key, module != null ? module : placeholder(name, description, "Phase 4"));
+  }
+
   private ModulePlaceholderPanel placeholder(String name, String description, String phase) {
     return new ModulePlaceholderPanel(name, description, phase, () -> showModule(MODULE_DASHBOARD));
   }
@@ -325,9 +343,22 @@ public final class MainShellFrame extends JFrame {
     if (!workspaceCards.containsKey(resolved)) {
       resolved = MODULE_DASHBOARD;
     }
+    if (!Objects.equals(currentModuleKey, resolved) && !confirmLeaveCurrentModule()) {
+      selectNavItem(currentModuleKey);
+      return;
+    }
+    currentModuleKey = resolved;
     workspaceLayout.show(workspace, resolved);
     selectNavItem(resolved);
     setStatus("Viewing: " + resolved.replace('_', ' '));
+  }
+
+  private boolean confirmLeaveCurrentModule() {
+    JPanel current = workspaceCards.get(currentModuleKey);
+    if (current instanceof UnsavedChangesGuard guard && guard.hasUnsavedChanges()) {
+      return guard.confirmDiscardUnsavedChanges();
+    }
+    return true;
   }
 
   public void setStatus(String message) {
@@ -376,6 +407,21 @@ public final class MainShellFrame extends JFrame {
         ConfirmationDialog.confirm(
             this, "Sign out", "End your SmartSlot session and return to the login screen?");
     if (ok) {
+      onLogout.run();
+      disposeShellSafely();
+    }
+  }
+
+  private void confirmExit() {
+    boolean ok =
+        ConfirmationDialog.confirm(
+            this, "Exit SmartSlot", "Close SmartSlot and end this session?");
+    if (!ok) {
+      return;
+    }
+    if (onExitApplication != null) {
+      onExitApplication.run();
+    } else {
       onLogout.run();
       disposeShellSafely();
     }

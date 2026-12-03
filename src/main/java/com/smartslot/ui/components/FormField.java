@@ -7,10 +7,10 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import java.awt.BorderLayout;
 import java.awt.Font;
-import java.awt.GridLayout;
 
 /**
  * Labelled form control with optional validation message. Construct and update on the EDT.
+ * Field and error rows use natural heights (not equal GridLayout cells) to avoid clipping.
  */
 public final class FormField extends JPanel {
 
@@ -18,7 +18,11 @@ public final class FormField extends JPanel {
   private final JLabel errorLabel;
 
   public FormField(String labelText, JComponent field) {
-    super(new BorderLayout(0, 6));
+    this(labelText, field, true);
+  }
+
+  public FormField(String labelText, JComponent field, boolean reserveInlineError) {
+    super(new BorderLayout(0, 4));
     setOpaque(false);
 
     label = new JLabel(labelText);
@@ -29,13 +33,11 @@ public final class FormField extends JPanel {
     errorLabel.setFont(UiTheme.font(11, Font.PLAIN));
     errorLabel.setForeground(UiTheme.ERROR);
 
-    JPanel stack = new JPanel(new GridLayout(2, 1, 0, 4));
-    stack.setOpaque(false);
-    stack.add(field);
-    stack.add(errorLabel);
-
     add(label, BorderLayout.NORTH);
-    add(stack, BorderLayout.CENTER);
+    add(field, BorderLayout.CENTER);
+    if (reserveInlineError) {
+      add(errorLabel, BorderLayout.SOUTH);
+    }
   }
 
   public void setError(String message) {

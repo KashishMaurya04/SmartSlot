@@ -355,6 +355,30 @@ No replacement CHECK. Comments in V001 document Java enforcement responsibility.
 | Reason | Uses JDK crypto only; avoids default credentials; keeps bootstrap operator-controlled |
 | Consequences | Login CPU cost on workers; bootstrap must be authorized separately; throttle is not cluster-wide |
 
+## ADR-028 — Application-enforced single ACTIVE academic term
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-02 |
+| Status | Accepted (strengthened with advisory lock) |
+| Context | Schema allows multiple ACTIVE rows; demonstration requires one operational term |
+| Decision | Enforce at most one ACTIVE term via MySQL `GET_LOCK('smartslot.term.active')` plus `SELECT … FOR UPDATE` of existing ACTIVE rows inside the same transaction |
+| Alternatives | DB unique filtered index; allow multiple ACTIVE; row locks only |
+| Reason | Row locks alone do not serialize concurrent inserts when no ACTIVE row exists |
+| Consequences | Direct SQL can still insert a second ACTIVE row; UI/services reject competing activation |
+
+## ADR-029 — Missing faculty availability means unavailable
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-02 |
+| Status | Accepted (reaffirmation for Phase 4 editors) |
+| Context | Availability matrix can stage explicit available/unavailable cells |
+| Decision | Preserve missing-row semantics; Save uses targeted insert/update only; never treat missing as available |
+| Alternatives | Materialize all cells as unavailable on first open |
+| Reason | Matches SchedulingSnapshot / Phase 5 contract and avoids accidental availability |
+| Consequences | Unconfigured faculty appear fully unavailable until rows are saved |
+
 ## ADR-027 — Dual supported integration baselines (687 / 688)
 
 | Field | Value |
@@ -366,3 +390,15 @@ No replacement CHECK. Comments in V001 document Java enforcement responsibility.
 | Alternatives | Always expect 687; derive expectations from live counts; delete admin for IT |
 | Reason | Preserves academic seed integrity and the legitimate administrator without concealing leaks |
 | Consequences | Hardcoded total 687 in Phase 3 IT assertions is invalid; unsupported baselines fail closed |
+
+## ADR-030 — Phase 4 formal acceptance and commit gate
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-03 |
+| Status | Accepted |
+| Context | Operator completed two live `mvn -Pdb-it clean verify` (170/170), smoke ×2 (688/688), and all Phase 4 manual GUI checks; workspace-init NPE fixed |
+| Decision | Mark Phase 4 formally accepted and **PHASE_4_READY_TO_COMMIT**; commit only when operator authorizes; do not start Phase 5 until separately authorized; preserve ADR-025, 688 baseline, and reference term dates |
+| Alternatives | Defer acceptance for PasswordFieldPanel deprecation polish; require fat JAR before closure |
+| Reason | Remaining items are non-blocking maintenance/lifecycle documentation; demonstration surface is academic management |
+| Consequences | Phase 5 scheduling engine may begin only after explicit authorization; proposed commit message retained until operator runs Git commit |

@@ -15,6 +15,12 @@ import javax.swing.SwingUtilities;
  * <p>
  * No JDBC connection is opened until authentication or dashboard work requires it.
  * Administrator accounts are never auto-created; use {@code AdminBootstrap} with authorization.
+ * <p>
+ * Preferred launch (standalone JVM, clean process exit):
+ * {@code java -jar target/smartslot-0.1.0-SNAPSHOT.jar}
+ * <p>
+ * {@code mvn exec:java} returns from {@code main} while the EDT keeps running; Maven then waits on
+ * non-daemon Swing/SwingWorker threads. Prefer the jar launcher for normal desktop use.
  */
 public final class SmartSlotApplication {
 
@@ -48,7 +54,7 @@ public final class SmartSlotApplication {
                             "SmartSlot UI failed to start. See logs for details.",
                             AppConfig.APP_NAME,
                             JOptionPane.ERROR_MESSAGE);
-                    System.exit(1);
+                    ApplicationLifecycle.shutdown(context, 1);
                 }
             });
         } catch (Exception ex) {

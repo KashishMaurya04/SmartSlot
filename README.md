@@ -19,9 +19,15 @@ Manual timetable preparation must simultaneously respect faculty availability an
 - Authenticated application shell, dashboard with live KPIs, weekly demand chart
 - Environment-based configuration; unit and live integration tests
 
-### Planned (Phase 4+)
+### Implemented (Phase 4 — formally accepted 2026-12-03)
 
-- Academic master-data management (Phase 4)
+- Academic terms, departments, faculty, subjects, batches, rooms, time slots
+- Faculty–subject qualifications and weekly availability matrix
+- Teaching requirements (mandatory or flexible faculty) and scheduling-readiness checks
+- Workspace initialization fix (`AvailabilityManagementPanel` blueprint/`JTable` order)
+
+### Planned (Phase 5+)
+
 - Greedy timetable generation, conflict explanation, ranked repairs, quality scoring (P0)
 - Backtracking, parallel comparison, substitutes, CSV (P1)
 - Optional Simulated Annealing and versioning (P2)
@@ -83,13 +89,17 @@ mvn -Pdb-it verify
 
 ## Run
 
-Recommended (resolves runtime dependencies via Maven):
+Recommended desktop launch (Maven resolves dependencies; process exits when the window is closed via SmartSlot shutdown):
 
 ```powershell
-mvn exec:java
+mvn -q exec:java
 ```
 
-The packaged artifact `target/smartslot-0.1.0-SNAPSHOT.jar` is a **thin JAR** (Main-Class only). It does **not** embed FlatLaf, SLF4J, or MySQL Connector/J. Use `mvn exec:java` for launch. Fat/shaded packaging is deferred.
+Closing the login or shell window runs an idempotent application shutdown (cancel UI workers, clear session, dispose frames, then `System.exit`). Prefer closing the app from its window rather than interrupting Maven.
+
+`mvn exec:java` returns from `main` while the EDT keeps running, so Maven waits on non-daemon Swing/SwingWorker threads until shutdown. That wait is expected for this plugin mode — not evidence of a leaked connection pool (SmartSlot uses `MysqlDataSource` without a pool). Stopping the Maven/batch job with Ctrl+C is a **terminal interrupt**, distinct from GUI-driven `ApplicationLifecycle.shutdown`.
+
+The packaged artifact `target/smartslot-0.1.0-SNAPSHOT.jar` is a **thin JAR** (Main-Class only). It does **not** embed FlatLaf, SLF4J, or MySQL Connector/J. Fat/shaded packaging is deferred.
 
 ## Configuration
 
@@ -124,8 +134,8 @@ mvn -q exec:java "-Dexec.mainClass=com.smartslot.tools.ReadOnlyJdbcSmokeProbe" "
 ## Current Status
 
 **Phase 2** formally closed (2026-12-01; baseline **687**).
-**Phase 3** formally closed for automated/live verification and dashboard shell (2026-12-02; baseline **688** / users=1; 121/121 tests ×2).
-**Phase 4** not started — awaits explicit authorization.
+**Phase 3** formally closed (2026-12-02; baseline **688** / users=1; 121/121 tests ×2).
+**Phase 4** formally accepted (2026-12-03; live **170/170** ×2; smoke **688/688** ×2; manual GUI checklist complete). Git commit pending operator authorization. Phase 5 not started — see [`docs/PHASE_5_HANDOVER.md`](docs/PHASE_5_HANDOVER.md).
 
 ## Roadmap
 
@@ -141,6 +151,8 @@ See [`docs/DEVELOPMENT_ROADMAP.md`](docs/DEVELOPMENT_ROADMAP.md).
 | [DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md) | DB blueprint |
 | [PHASE_2_FINAL_ACCEPTANCE_REPORT.md](docs/PHASE_2_FINAL_ACCEPTANCE_REPORT.md) | Phase 2 acceptance |
 | [PHASE_3_FINAL_ACCEPTANCE_REPORT.md](docs/PHASE_3_FINAL_ACCEPTANCE_REPORT.md) | Phase 3 acceptance |
+| [PHASE_4_FINAL_CLOSURE_REPORT.md](docs/PHASE_4_FINAL_CLOSURE_REPORT.md) | Phase 4 closure |
+| [PHASE_5_HANDOVER.md](docs/PHASE_5_HANDOVER.md) | Phase 5 scheduling handoff |
 | [ADMIN_BOOTSTRAP_GUIDE.md](docs/ADMIN_BOOTSTRAP_GUIDE.md) | First-admin bootstrap |
 | [UI_UX_DESIGN.md](docs/UI_UX_DESIGN.md) | UI guidelines |
 | [TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md) | Testing |
@@ -149,12 +161,12 @@ See [`docs/DEVELOPMENT_ROADMAP.md`](docs/DEVELOPMENT_ROADMAP.md).
 
 ## Known Limitations
 
-- Phase 4/5 academic CRUD and scheduling not implemented (placeholders only)
-- Packaged JAR is thin (use `mvn exec:java`)
+- Phase 5+ scheduling / conflict repair / substitutes not implemented (sidebar placeholders)
+- Packaged JAR is thin (use `mvn exec:java`); Maven Ctrl+C ≠ GUI lifecycle shutdown
 - Login throttle is process-local only
 - Composite self-FK limitation (`FK_DIAGNOSTIC_RESULT=ACCEPTED`); DAO parent consistency does not cover direct SQL (**ADR-025** temporary mitigation)
 - Ancestry-cycle validation and academic-term immutability required before user-facing timetable versioning
-- Some login/session manual checklist items may remain pending explicit operator confirmation (see Phase 3 checklist)
+- Deferred polish: `PasswordFieldPanel` still uses deprecated `JPasswordField.getText()` for caret length after show/hide
 
 ## UNRELATED_COHOSTED_APP Notice
 

@@ -1,23 +1,32 @@
 package com.smartslot.controller;
 
 import com.smartslot.app.ApplicationContext;
+import com.smartslot.app.ApplicationLifecycle;
+import com.smartslot.db.JdbcFailureDiagnostics;
 import com.smartslot.dto.AuthenticatedUser;
 import com.smartslot.dto.DashboardSnapshot;
 import com.smartslot.exception.AuthenticationException;
 import com.smartslot.exception.ConfigurationException;
+import com.smartslot.exception.PersistenceException;
 import com.smartslot.security.PasswordHasher;
+import com.smartslot.service.AuthenticationService;
 import com.smartslot.ui.auth.LoginFrame;
 import com.smartslot.ui.dashboard.DashboardPanel;
 import com.smartslot.ui.dashboard.DashboardViewModel;
+import com.smartslot.ui.management.AcademicModuleFactory;
 import com.smartslot.ui.shell.MainShellFrame;
+import com.smartslot.ui.support.UiWorkers;
 import com.smartslot.ui.theme.UiTheme;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -43,6 +52,7 @@ public final class DesktopApplicationController {
             return;
         }
         UiTheme.applyFlatLafDefaults();
+        UiWorkers.resumeAccepting();
         showLogin();
     }
 
@@ -56,7 +66,7 @@ public final class DesktopApplicationController {
         LoginFrame frame = new LoginFrame(new LoginFrame.LoginActions() {
             @Override
             public void authenticate(String username, char[] password, LoginFrame.LoginCallback callback) {
-                new SwingWorker<AuthenticatedUser, Void>() {
+                SwingWorker<AuthenticatedUser, Void> worker = new SwingWorker<>() {
                     @Override
                     protected AuthenticatedUser doInBackground() {
                         if (!context.isDatabaseConfigured()) {
@@ -69,29 +79,46 @@ public final class DesktopApplicationController {
                     @Override
                     protected void done() {
                         try {
+                            if (isCancelled()) {
+                                callback.onFailure("Sign-in was cancelled.");
+                                return;
+                            }
                             AuthenticatedUser user = get();
                             long generation = context.getSessionManager().establish(user);
                             activeSessionGeneration = generation;
-                            callback.onSuccess();
-                            openShell(user, generation);
+                            try {
+                                openShell(user, generation);
+                                callback.onSuccess();
+                            } catch (RuntimeException shellEx) {
+                                log.error("Workspace open failed after successful authentication", shellEx);
+                                logUnexpectedAuthFailure("shell-open", shellEx);
+                                context.getSessionManager().clear();
+                                context.getWorkingTermContext().clear();
+                                activeSessionGeneration = context.getSessionManager().currentGeneration();
+                                UiWorkers.cancelAll();
+                                UiWorkers.resumeAccepting();
+                                callback.onFailure(
+                                        "Signed in, but the workspace could not be opened. Try again.");
+                            }
                         } catch (Exception ex) {
-                            Throwable cause = ex.getCause() == null ? ex : ex.getCause();
-                            String message = cause instanceof AuthenticationException
-                                    || cause instanceof ConfigurationException
-                                    ? cause.getMessage()
-                                    : AuthenticationServiceMessage.genericFailure(cause);
-                            log.warn("Login failed: {}", message);
+                            Throwable cause = unwrap(ex);
+                            String message = userFacingLoginMessage(cause);
+                            logLoginFailure(cause, message);
                             callback.onFailure(message);
                         } finally {
                             PasswordHasher.clear(password);
                         }
                     }
-                }.execute();
+                };
+                if (!UiWorkers.trackAndExecute(worker)) {
+                    PasswordHasher.clear(password);
+                    callback.onFailure("The application is shutting down.");
+                }
             }
 
             @Override
             public void checkDatabaseStatus(LoginFrame.StatusCallback callback) {
-                new SwingWorker<Status, Void>() {
+                SwingWorker<Status, Void> worker = new SwingWorker<>() {
                     @Override
                     protected Status doInBackground() {
                         if (!context.isDatabaseConfigured()) {
@@ -108,6 +135,7 @@ public final class DesktopApplicationController {
                                     : "Connected — no administrator account yet. Run AdminBootstrap.";
                             return new Status(msg, true);
                         } catch (Exception ex) {
+                            log.warn("Database status check failed: {}", ex.toString());
                             return new Status("Database check failed.", false);
                         }
                     }
@@ -115,15 +143,19 @@ public final class DesktopApplicationController {
                     @Override
                     protected void done() {
                         try {
+                            if (isCancelled()) {
+                                return;
+                            }
                             Status status = get();
                             callback.onResult(status.message(), status.healthy());
                         } catch (Exception ex) {
                             callback.onResult("Database check failed.", false);
                         }
                     }
-                }.execute();
+                };
+                UiWorkers.trackAndExecute(worker);
             }
-        });
+        }, () -> ApplicationLifecycle.shutdown(context, 0));
         loginFrame.set(frame);
         frame.setVisible(true);
         frame.refreshDatabaseStatus();
@@ -131,32 +163,55 @@ public final class DesktopApplicationController {
     }
 
     private void openShell(AuthenticatedUser user, long generation) {
-        LoginFrame login = loginFrame.getAndSet(null);
-        if (login != null) {
-            login.setVisible(false);
-            login.dispose();
-        }
+        String stage = "dashboard-panel";
+        try {
+            DashboardPanel panel = new DashboardPanel(key -> {
+                MainShellFrame shell = shellFrame.get();
+                if (shell != null) {
+                    shell.showModule(key);
+                }
+            });
 
-        DashboardPanel panel = new DashboardPanel(key -> {
-            MainShellFrame shell = shellFrame.get();
-            if (shell != null) {
-                shell.showModule(key);
+            stage = "academic-modules";
+            Map<String, JPanel> academicModules = AcademicModuleFactory.createAll(
+                    context.getAcademicServices(),
+                    () -> refreshDashboard(generation));
+
+            stage = "main-shell-frame";
+            MainShellFrame shell = new MainShellFrame(
+                    user.getDisplayName(),
+                    () -> logout(generation),
+                    () -> refreshDashboard(generation),
+                    () -> panel,
+                    academicModules,
+                    () -> ApplicationLifecycle.shutdown(context, 0));
+
+            stage = "dispose-login";
+            // Dispose login only after the shell is constructed successfully.
+            LoginFrame login = loginFrame.getAndSet(null);
+            if (login != null) {
+                login.setVisible(false);
+                login.dispose();
             }
-        });
-        dashboardPanel.set(panel);
 
-        MainShellFrame shell = new MainShellFrame(
-                user.getDisplayName(),
-                () -> logout(generation),
-                () -> refreshDashboard(generation),
-                dashboardPanel::get);
-        shellFrame.set(shell);
-        shell.setVisible(true);
-        refreshDashboard(generation);
+            stage = "show-shell";
+            dashboardPanel.set(panel);
+            shellFrame.set(shell);
+            shell.setVisible(true);
+
+            stage = "refresh-dashboard";
+            refreshDashboard(generation);
+        } catch (RuntimeException ex) {
+            log.error("Workspace initialization failed at stage={}", stage, ex);
+            throw new IllegalStateException(
+                    "Workspace initialization failed at stage '" + stage + "': "
+                            + (ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage()),
+                    ex);
+        }
     }
 
     private void refreshDashboard(long generation) {
-        new SwingWorker<DashboardSnapshot, Void>() {
+        SwingWorker<DashboardSnapshot, Void> worker = new SwingWorker<>() {
             @Override
             protected DashboardSnapshot doInBackground() {
                 return context.getDashboardService().loadDashboard();
@@ -164,7 +219,8 @@ public final class DesktopApplicationController {
 
             @Override
             protected void done() {
-                if (!context.getSessionManager().isCurrentGeneration(generation)
+                if (isCancelled()
+                        || !context.getSessionManager().isCurrentGeneration(generation)
                         || !context.getSessionManager().isAuthenticated()) {
                     return;
                 }
@@ -190,14 +246,15 @@ public final class DesktopApplicationController {
                     log.warn("Dashboard refresh failed: {}", ex.toString());
                 }
             }
-        }.execute();
+        };
+        UiWorkers.trackAndExecute(worker);
     }
 
     private void logout(long generation) {
         if (!context.getSessionManager().isCurrentGeneration(generation)) {
             return;
         }
-        context.getSessionManager().clear();
+        ApplicationLifecycle.prepareForRelogin(context.getSessionManager(), context.getWorkingTermContext());
         activeSessionGeneration = context.getSessionManager().currentGeneration();
         MainShellFrame shell = shellFrame.getAndSet(null);
         if (shell != null) {
@@ -250,18 +307,50 @@ public final class DesktopApplicationController {
                 s.isDatabaseHealthy());
     }
 
-    private record Status(String message, boolean healthy) {
+    static Throwable unwrap(Throwable throwable) {
+        Throwable current = throwable;
+        while (current instanceof ExecutionException && current.getCause() != null) {
+            current = current.getCause();
+        }
+        return current == null ? throwable : current;
     }
 
-    private static final class AuthenticationServiceMessage {
-        private AuthenticationServiceMessage() {
+    static String userFacingLoginMessage(Throwable cause) {
+        if (cause instanceof AuthenticationException || cause instanceof ConfigurationException) {
+            return cause.getMessage() == null || cause.getMessage().isBlank()
+                    ? AuthenticationService.GENERIC_INVALID_CREDENTIALS
+                    : cause.getMessage();
         }
+        return AuthenticationService.GENERIC_INFRASTRUCTURE_FAILURE;
+    }
 
-        static String genericFailure(Throwable cause) {
-            if (cause instanceof AuthenticationException auth) {
-                return auth.getMessage();
-            }
-            return "Unable to sign in. Check configuration and try again.";
+    private static void logLoginFailure(Throwable cause, String userMessage) {
+        if (cause instanceof AuthenticationException
+                && AuthenticationService.GENERIC_INVALID_CREDENTIALS.equals(cause.getMessage())) {
+            log.warn("Login failed: {}", userMessage);
+            return;
         }
+        logUnexpectedAuthFailure("authenticate", cause);
+        log.warn("Login failed: {}", userMessage);
+    }
+
+    private static void logUnexpectedAuthFailure(String stage, Throwable cause) {
+        JdbcFailureDiagnostics.Report report = JdbcFailureDiagnostics.analyze(cause);
+        String sqlState = report.sqlState() == null ? "n/a" : report.sqlState();
+        String vendor = report.vendorErrorCode() == null ? "n/a" : String.valueOf(report.vendorErrorCode());
+        log.warn(
+                "Unexpected authentication/infrastructure failure stage={} category={} exception={} sqlState={} vendorCode={} message={}",
+                stage,
+                report.category(),
+                report.topExceptionClass(),
+                sqlState,
+                vendor,
+                report.sanitizedMessage());
+        if (cause instanceof PersistenceException persistence && persistence.getCause() != null) {
+            log.debug("Authentication persistence cause", persistence.getCause());
+        }
+    }
+
+    private record Status(String message, boolean healthy) {
     }
 }

@@ -23,7 +23,7 @@ public final class PasswordFieldPanel extends JPanel {
   private boolean visible;
 
   public PasswordFieldPanel(int columns) {
-    super(new BorderLayout());
+    super(new BorderLayout(4, 0));
     setOpaque(false);
     setBorder(
         new CompoundBorder(
@@ -40,6 +40,7 @@ public final class PasswordFieldPanel extends JPanel {
     toggle.setBorderPainted(false);
     toggle.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
     toggle.setForeground(UiTheme.PRIMARY_BLUE);
+    toggle.setMargin(new java.awt.Insets(0, 8, 0, 4));
     toggle.addActionListener(this::toggleVisibility);
 
     add(field, BorderLayout.CENTER);

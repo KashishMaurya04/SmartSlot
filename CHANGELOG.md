@@ -4,6 +4,62 @@ All notable changes to SmartSlot are documented in this file.
 
 ## [Unreleased]
 
+### Accepted — Phase 4 formal closure (2026-12-03)
+
+- Operator: two `mvn -Pdb-it clean verify` → **170/170** each (135 unit + 35 IT); smoke ×2 **SMOKE_OK** at **688/688**
+- Operator: all 15 manual GUI acceptance checks passed
+- Verdict: **PHASE_4_READY_TO_COMMIT** (commit not executed until authorized)
+- Docs: `PHASE_4_FINAL_CLOSURE_REPORT.md`, checklist, `PHASE_5_HANDOVER.md`
+- EDT regression doubles return empty JDBC results (no AsyncUi WARN from null `PreparedStatement`)
+- Deferred: `PasswordFieldPanel` deprecated `getText()` caret length; thin JAR / Maven interrupt vs GUI shutdown distinction documented
+
+### Fixed — Phase 4 workspace initialization after login
+
+- Root cause: `AvailabilityManagementPanel` initialized `JTable` before `blueprint`, so `GridModel.getColumnCount()` NPE'd during construction and blocked shell open
+- Symptom: Connected login succeeded, then "Signed in, but the workspace could not be opened. Try again."
+- Fix: initialize empty `GridBlueprint` before the table; defensive column-count guards; EDT regression suite
+- Offline: `mvn clean verify` → **135** tests, 0 failures; see `docs/PHASE_4_WORKSPACE_INITIALIZATION_FIX_REPORT.md`
+
+### Fixed — Phase 4 authentication, login UI and application lifecycle
+
+- Login error area no longer clipped (removed fixed 280px form height; reserved message space; FormField natural heights)
+- Auth diagnostics via sanitized JDBC failure category/SQLState/vendor; shell-open failures separated from credential failures
+- `UiWorkers` + `ApplicationLifecycle` cancel app workers, clear session, dispose windows, then exit; logout prepares for re-login without JVM shutdown
+- Docs: `PHASE_4_AUTH_LIFECYCLE_REMEDIATION_REPORT.md`; README launch/shutdown notes
+
+### Fixed — Phase 4 live integration harness (shared TX savepoint isolation)
+
+- Root cause: shared-connection proxy forwarded full `rollback()`, wiping prior fixtures after expected `ValidationException`
+- Final design: outer rollback-only TX + per-TM JDBC savepoints (logical commit releases savepoint; logical rollback restores to savepoint only)
+- Replaces interim unconditional rollback no-op (which could leave failed-unit DML visible)
+- Offline regressions cover fixture survival, failed-unit undo, no physical commit, cleanup rollback + lock release
+- Explains Phase4AcademicCrudIT Errors A/B/C; production TM/services unchanged; ADR-025 preserved
+
+### Fixed — Phase 4 final GUI remediation (availability matrix + management chrome)
+
+- Root cause: AsyncUi busy flag blocked nested `loadMatrix` after combo load — period columns never appeared
+- Dynamic availability grid via `AvailabilityGridSupport` (period + time headers; MISSING vs NOT_APPLICABLE)
+- Advisory locks held through commit (no early RELEASE_LOCK); IT harness releases locks on rollback/close
+- ManagementPagePanel fixed chrome + scrollable table; faculty/qualification/requirement human-readable labels
+- Login form width constrained and centered; offline regression tests added
+- See `docs/PHASE_4_FINAL_REMEDIATION_REPORT.md`
+
+### Added — Phase 4 targeted completion (CRUD ITs + managed dataset mode)
+
+- `Phase4AcademicCrudIT` service-level Failsafe suite with shared non-committing connection (preserves 688)
+- Explicit managed-dataset verifier/support; dual-property selection; offline mode regression tests
+- MySQL advisory locks for ACTIVE term and weekday time-slot writes; availability leave-module unsaved guard
+- `AcceptedBaselines` shared by smoke/IT; Surefire was **116** offline before final remediation (**122** after)
+
+### Added — Phase 4 academic data management (implementation; acceptance pending)
+
+- Services and Swing modules for terms, departments, faculty, subjects, batches, rooms, time slots, qualifications, availability and teaching requirements
+- Session-authorized writes, dependency-safe deactivation, availability matrix, scheduling-readiness checks
+- Working-term context; ended-term calendar warning via injectable clock
+- Docs: Phase 4 reports/guides; Mode A/B dataset testing strategy
+- Offline unit coverage for overlap, term policy, constraints and baseline mode selection
+- Proposed commit (not executed): `feat: implement academic data management and scheduling configuration modules`
+
 ### Completed — Phase 3 formal closure (2026-12-02)
 
 - Operator evidence: two consecutive `mvn -Pdb-it verify` → **95 + 26 = 121/121**; `INTEGRATION_EXIT_CODE=0`

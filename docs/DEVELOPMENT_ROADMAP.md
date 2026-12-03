@@ -12,8 +12,8 @@ Individual MCA project, ~4 weeks. Prioritize P0, then P1, then optional P2.
 | 1 | Docs, Maven, rules, foundation UI | Completed |
 | 2 | Database engineering & JDBC | **Formally closed 2026-12-01** (63/63 live tests; baseline 687) |
 | 3 | Auth UI / dashboard / theme | **Formally closed 2026-12-02** (121/121 live tests ×2; baseline 688; shell UI accepted) |
-| 4 | Academic management modules | Pending (await explicit Phase 4 authorization) |
-| 5 | Greedy scheduling + persistence + views | Pending |
+| 4 | Academic management modules | **Formally accepted 2026-12-03** (170/170 ×2; smoke 688; GUI checklist); Git commit pending authorization |
+| 5 | Greedy scheduling + persistence + views | Pending — handover ready (`PHASE_5_HANDOVER.md`); do not start until authorized |
 | 6 | Advanced intelligence (backtracking, explain, repair, quality, substitutes) | Pending |
 | 7 | Testing & optimization | Pending |
 | 8 | Academic submission pack | Pending |

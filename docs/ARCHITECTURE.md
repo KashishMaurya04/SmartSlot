@@ -158,6 +158,16 @@ See `DECISION_LOG.md` (ADR-001…ADR-026).
 - `ApplicationContext` composition root; `DesktopApplicationController` login↔shell lifecycle
 - UI must not run SQL; auth/dashboard services use TransactionManager on background workers
 - Local `SessionManager` (not JWT); logout clears session generation to ignore stale callbacks
-- Future academic modules are sidebar placeholders until Phase 4+
 - Live baseline: **688** records / users=1 after authorized AdminBootstrap (Phase 2 seed remains **687** / users=0 historically)
 - ADR-025 limitations unchanged; ADR-026 covers PBKDF2 + explicit bootstrap
+
+## Phase 4 academic management (formally accepted 2026-12-03)
+
+- `AcademicServices` bundle wired from `ApplicationContext`
+- Management panels via `AcademicModuleFactory` replace Phase 4 placeholders
+- Writes require authenticated ADMIN session; deactivation prefers soft flags with dependency checks
+- Working term is session-scoped (`WorkingTermContext`); distinct from persisted term status and calendar dates
+- Availability editor preserves missing-row = unavailable; Save uses targeted insert/update
+- Workspace open requires successful module construction; `AvailabilityManagementPanel` initializes `GridBlueprint` before `JTable`
+- Phase 5/6 modules remain placeholders; scheduling engine handoff: `docs/PHASE_5_HANDOVER.md`
+- ADR-025 / advisory-lock concurrency limitations unchanged

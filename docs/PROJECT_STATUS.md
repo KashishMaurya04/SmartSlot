@@ -2,36 +2,50 @@
 
 ## Current phase
 
-**Phase 3 formally closed for automated/live verification and dashboard shell acceptance (2026-12-02).**
-Remaining login/session manual checklist items await explicit operator confirmation.
-**Phase 4 not started** — awaits separate authorization.
+**Phase 4 formally accepted (2026-12-03).** Academic management + scheduling configuration closed for demonstration. Workspace-init NPE fixed; operator verified live IT ×2 (170/170), smoke ×2 (688/688), and all 15 manual GUI checks.
+See `docs/PHASE_4_FINAL_CLOSURE_REPORT.md` and `docs/PHASE_4_ACCEPTANCE_CHECKLIST.md`.
+**Phase 4 Git commit pending operator authorization** (proposed: `feat: implement academic data management and scheduling configuration modules`).
+**Phase 5 not started** — handover prepared in `docs/PHASE_5_HANDOVER.md`; await separate authorization.
 
 ## Last verification date
 
-2026-12-02
+2026-12-03
 
-## Verified operator evidence
+## Git checkpoints
 
-- Two consecutive `mvn -Pdb-it verify`: **95 + 26 = 121** tests, zero failures; `INTEGRATION_EXIT_CODE=0` (7.812 s / 9.412 s)
-- Smoke `phase3-admin`: **688** records, users=1; `SMOKE_EXIT_CODE=0`
-- Administrator: id=62, username=`admin`, display name=SmartSlot Administrator
-- Operational tables empty (`timetables` / `timetable_entries` / `substitutions` / `solver_runs` = 0)
-- MySQL 26.10.0 · `smartslot_db` · `smartslot_app@localhost`
-- Operator screenshots: 8 KPIs, full button labels, chart/gridlines, weekly demand 63, Connected status, Availability nav, Phase 4 placeholder
+| Phase | Commit | Message |
+|---|---|---|
+| 2 | `b822665` | database schema and JDBC persistence foundation |
+| 3 | `61bfb76` | secure authentication and administrator dashboard |
+| 4 | *(pending)* | proposed: `feat: implement academic data management and scheduling configuration modules` |
 
-## Baselines
+## Verified baselines
 
 | Mode | Users | Total |
 |---|---:|---:|
-| Phase 2 historical (pre-bootstrap) | 0 | **687** |
-| Phase 3 current (post-bootstrap) | 1 | **688** |
+| Phase 2 historical | 0 | 687 |
+| Phase 3 / Phase 4 reference | 1 | 688 |
+
+Administrator: id=62, username=`admin` — do not re-bootstrap or delete.
+Reference academic term dates preserved. ADR-025 limitations unchanged.
+
+## Operator evidence (Phase 4 closure)
+
+| Check | Result |
+|---|---|
+| `mvn -Pdb-it clean verify` ×2 | 135 + 35 = **170/170** (13:27 and 13:35 IST) |
+| Smoke ×2 | **SMOKE_OK** · 688/688 · users=1 · 16 tables |
+| Manual GUI (15 items) | All passed |
+| Verdict | **PHASE_4_READY_TO_COMMIT** |
+
+## Remaining items
+
+1. Operator: authorize Phase 4 Git commit (no push unless requested)
+2. Operator: authorize Phase 5 separately before scheduling-engine work
+3. Deferred maintenance: `PasswordFieldPanel` deprecated `getText()` caret length; thin JAR packaging
 
 ## Next actions
 
-1. Confirm remaining login/session checklist items (see `PHASE_3_ACCEPTANCE_CHECKLIST.md`)
-2. Authorize Phase 4 only when ready
-3. Do **not** re-run AdminBootstrap
-
-## Proposed Phase 3 commit message
-
-`feat: implement secure authentication and SmartSlot administrator dashboard`
+1. Commit Phase 4 when authorized
+2. Demo preparation (7 December 2026) on accepted Phase 4 surface
+3. Begin Phase 5 only after explicit authorization

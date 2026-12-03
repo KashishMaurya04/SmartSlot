@@ -23,16 +23,19 @@ Operator evidence: earlier run 24/26 with hardcoded total **687** vs actual **68
 - [x] User-friendly database status
 - [x] Sidebar navigation (Availability selected); Phase 4 placeholder truthful
 
-### Pending explicit operator confirmation
+### Operator-reported (2026-12-02) — subject to confirmation
+
+- [x] Password masked; visibility toggle works *(operator-reported Pass)*
+- [x] Keyboard navigation / Enter submit *(operator-reported Pass)*
+- [x] Resize works at laptop resolutions *(operator-reported Pass)*
+
+### Still pending explicit confirmation
 
 Do **not** mark these passed from automation or screenshots alone:
 
-- [ ] Password masked; visibility toggle works
-- [ ] Keyboard navigation / Enter submit
 - [ ] Empty/invalid credentials rejected
-- [ ] Refresh works; DB failure messaging sane
+- [ ] Refresh works; DB failure messaging sane *(screenshot shows refreshed status; failure-path untested)*
 - [ ] Academic term shown; ended-term warning if applicable
-- [ ] Resize works at laptop resolutions
 - [ ] Logout returns to login; protected UI inaccessible
 - [ ] Clean shutdown without hang
 

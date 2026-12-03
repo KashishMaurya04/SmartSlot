@@ -40,34 +40,16 @@ public final class IntegrationDbSupport {
         PHASE3_POST_BOOTSTRAP
     }
 
-    /**
-     * Shared academic + operational seed counts (Stage 2D). Users are baseline-mode specific.
-     */
-    private static final Map<String, Integer> ACADEMIC_AND_OPERATIONAL_COUNTS = Map.ofEntries(
-            Map.entry("academic_terms", 2),
-            Map.entry("departments", 3),
-            Map.entry("batches", 5),
-            Map.entry("faculty", 15),
-            Map.entry("subjects", 17),
-            Map.entry("faculty_subjects", 47),
-            Map.entry("rooms", 8),
-            Map.entry("time_slots", 35),
-            Map.entry("faculty_availability", 525),
-            Map.entry("teaching_requirements", 25),
-            Map.entry("timetables", 0),
-            Map.entry("timetable_entries", 0),
-            Map.entry("faculty_leaves", 5),
-            Map.entry("substitutions", 0),
-            Map.entry("solver_runs", 0));
-
     /** Phase 2 pre-bootstrap: seed only, zero users, total 687. */
-    public static final Map<String, Integer> PHASE2_PRE_BOOTSTRAP_BASELINE = baselineWithUsers(0);
+    public static final Map<String, Integer> PHASE2_PRE_BOOTSTRAP_BASELINE =
+            com.smartslot.db.AcceptedBaselines.PHASE2_PRE_BOOTSTRAP;
 
     /**
      * Phase 3 post-bootstrap: exactly one legitimate ACTIVE ADMIN, total 688.
      * Academic and empty operational counts match Phase 2.
      */
-    public static final Map<String, Integer> PHASE3_POST_BOOTSTRAP_BASELINE = baselineWithUsers(1);
+    public static final Map<String, Integer> PHASE3_POST_BOOTSTRAP_BASELINE =
+            com.smartslot.db.AcceptedBaselines.PHASE3_POST_BOOTSTRAP;
 
     /**
      * Authoritative expectation for the live Phase 3 Failsafe suite (post-bootstrap).
@@ -75,42 +57,28 @@ public final class IntegrationDbSupport {
      */
     public static final Map<String, Integer> EXPECTED_BASELINE = PHASE3_POST_BOOTSTRAP_BASELINE;
 
-    public static final int PHASE2_PRE_BOOTSTRAP_TOTAL = totalRecords(PHASE2_PRE_BOOTSTRAP_BASELINE);
-    public static final int PHASE3_POST_BOOTSTRAP_TOTAL = totalRecords(PHASE3_POST_BOOTSTRAP_BASELINE);
+    public static final int PHASE2_PRE_BOOTSTRAP_TOTAL = com.smartslot.db.AcceptedBaselines.PHASE2_TOTAL;
+    public static final int PHASE3_POST_BOOTSTRAP_TOTAL = com.smartslot.db.AcceptedBaselines.PHASE3_TOTAL;
     /** Expected total for {@link #EXPECTED_BASELINE} (688 after authorized bootstrap). */
     public static final int EXPECTED_TOTAL_RECORDS = PHASE3_POST_BOOTSTRAP_TOTAL;
 
-    public static final List<String> TABLE_ORDER = List.copyOf(EXPECTED_BASELINE.keySet());
+    public static final List<String> TABLE_ORDER = com.smartslot.db.AcceptedBaselines.TABLE_ORDER;
 
     private IntegrationDbSupport() {
     }
 
-    private static Map<String, Integer> baselineWithUsers(int users) {
-        Map<String, Integer> counts = new LinkedHashMap<>();
-        counts.put("users", users);
-        counts.putAll(ACADEMIC_AND_OPERATIONAL_COUNTS);
-        return Map.copyOf(counts);
-    }
-
     public static int totalRecords(Map<String, Integer> counts) {
-        return counts.values().stream().mapToInt(Integer::intValue).sum();
+        return com.smartslot.db.AcceptedBaselines.total(counts);
     }
 
     /**
      * Accepts only the two explicitly supported baselines. Rejects arbitrary or partial matches.
      */
     public static AcceptedBaseline resolveSupportedBaseline(Map<String, Integer> counts) {
-        if (PHASE3_POST_BOOTSTRAP_BASELINE.equals(counts)) {
-            return AcceptedBaseline.PHASE3_POST_BOOTSTRAP;
-        }
-        if (PHASE2_PRE_BOOTSTRAP_BASELINE.equals(counts)) {
-            return AcceptedBaseline.PHASE2_PRE_BOOTSTRAP;
-        }
-        throw new IllegalStateException(
-                "Unsupported database baseline state. Accepted totals are "
-                        + PHASE2_PRE_BOOTSTRAP_TOTAL + " (users=0) or "
-                        + PHASE3_POST_BOOTSTRAP_TOTAL + " (users=1 ACTIVE ADMIN). Observed="
-                        + counts);
+        com.smartslot.db.AcceptedBaselines.Mode mode = com.smartslot.db.AcceptedBaselines.resolve(counts);
+        return mode == com.smartslot.db.AcceptedBaselines.Mode.PHASE3_POST_BOOTSTRAP
+                ? AcceptedBaseline.PHASE3_POST_BOOTSTRAP
+                : AcceptedBaseline.PHASE2_PRE_BOOTSTRAP;
     }
 
     public static boolean looksLikeLeakedItUsername(String username) {

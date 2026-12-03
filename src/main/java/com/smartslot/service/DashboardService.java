@@ -6,9 +6,9 @@ import com.smartslot.db.DatabaseHealthCheck;
 import com.smartslot.db.TransactionManager;
 import com.smartslot.dto.DashboardSnapshot;
 import com.smartslot.model.AcademicTerm;
-import com.smartslot.model.enums.TermStatus;
+import com.smartslot.session.WorkingTermContext;
+import com.smartslot.util.AppClock;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -19,16 +19,31 @@ public final class DashboardService {
     private final DatabaseHealthCheck healthCheck;
     private final JdbcAcademicTermDao academicTermDao;
     private final JdbcDashboardRepository dashboardRepository;
+    private final WorkingTermContext workingTermContext;
+    private final AppClock clock;
 
     public DashboardService(
             TransactionManager transactionManager,
             DatabaseHealthCheck healthCheck,
             JdbcAcademicTermDao academicTermDao,
             JdbcDashboardRepository dashboardRepository) {
+        this(transactionManager, healthCheck, academicTermDao, dashboardRepository,
+                new WorkingTermContext(), AppClock.system());
+    }
+
+    public DashboardService(
+            TransactionManager transactionManager,
+            DatabaseHealthCheck healthCheck,
+            JdbcAcademicTermDao academicTermDao,
+            JdbcDashboardRepository dashboardRepository,
+            WorkingTermContext workingTermContext,
+            AppClock clock) {
         this.transactionManager = Objects.requireNonNull(transactionManager);
         this.healthCheck = Objects.requireNonNull(healthCheck);
         this.academicTermDao = Objects.requireNonNull(academicTermDao);
         this.dashboardRepository = Objects.requireNonNull(dashboardRepository);
+        this.workingTermContext = Objects.requireNonNull(workingTermContext);
+        this.clock = Objects.requireNonNull(clock);
     }
 
     public DashboardSnapshot loadDashboard() {
@@ -42,7 +57,7 @@ public final class DashboardService {
             Long termId = selected == null ? null : selected.getId();
             boolean endedWarning = selected != null
                     && selected.getEndDate() != null
-                    && selected.getEndDate().isBefore(LocalDate.now());
+                    && selected.getEndDate().isBefore(clock.today());
 
             int teachingRequirements = 0;
             int weeklyTotal = 0;
@@ -83,19 +98,27 @@ public final class DashboardService {
         });
     }
 
-    private AcademicTerm resolveSelectedTerm(java.sql.Connection connection) throws java.sql.SQLException {
-        List<AcademicTerm> active = academicTermDao.findActive(connection);
-        Optional<AcademicTerm> preferred = active.stream()
-                .filter(t -> "2026-2027".equals(t.getAcademicYear()) && "Semester I".equals(t.getTermName()))
-                .findFirst();
-        if (preferred.isPresent()) {
-            return preferred.get();
+    private AcademicTerm resolveSelectedTerm(java.sql.Connection connection) {
+        Optional<Long> selectedId = workingTermContext.getSelectedTermId();
+        if (selectedId.isPresent()) {
+            Optional<AcademicTerm> selected = academicTermDao.findById(connection, selectedId.get());
+            if (selected.isPresent()) {
+                return selected.get();
+            }
         }
+        List<AcademicTerm> active = academicTermDao.findActive(connection);
         if (!active.isEmpty()) {
-            return active.getFirst();
+            AcademicTerm first = active.getFirst();
+            workingTermContext.select(first.getId());
+            return first;
         }
         List<AcademicTerm> all = academicTermDao.findAll(connection);
-        return all.isEmpty() ? null : all.getFirst();
+        if (all.isEmpty()) {
+            return null;
+        }
+        AcademicTerm fallback = all.getFirst();
+        workingTermContext.select(fallback.getId());
+        return fallback;
     }
 
     private static DashboardSnapshot unhealthy(DatabaseHealthCheck.DatabaseHealthReport health) {
