@@ -16,7 +16,7 @@ Phase 5 closed at `63f2c187…`. Phase 6 (conflict repairs, leaves/substitutes, 
 |---|---|---|
 | 4 | `43a9cbc` | academic data management and scheduling configuration modules |
 | 5 | `63f2c187…` | `feat: implement explainable timetable scheduling engine and algorithm comparison` |
-| 6–7 | *(post-closure hashes in log)* | advanced scheduling intelligence + secure startup / live acceptance |
+| 6–7 | `900a508…` | `feat: complete advanced scheduling intelligence and secure application startup` |
 
 ## Baselines
 
