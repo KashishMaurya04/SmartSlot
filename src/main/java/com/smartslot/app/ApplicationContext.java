@@ -32,6 +32,7 @@ import com.smartslot.service.SchedulingReadinessService;
 import com.smartslot.service.SubjectService;
 import com.smartslot.service.TeachingRequirementService;
 import com.smartslot.service.TimeSlotService;
+import com.smartslot.service.TimetableSchedulingService;
 import com.smartslot.session.SessionManager;
 import com.smartslot.session.WorkingTermContext;
 import com.smartslot.util.AppClock;
@@ -51,6 +52,7 @@ public final class ApplicationContext {
     private final DashboardService dashboardService;
     private final AdminBootstrapService adminBootstrapService;
     private final AcademicServices academicServices;
+    private final TimetableSchedulingService timetableSchedulingService;
 
     public ApplicationContext(AppConfig config) {
         this.config = config;
@@ -124,12 +126,22 @@ public final class ApplicationContext {
                     availabilityService,
                     teachingRequirementService,
                     readinessService);
+            this.timetableSchedulingService = new TimetableSchedulingService(
+                    tm,
+                    sessionManager,
+                    persistenceFactory.schedulingSnapshotRepository(),
+                    academicTermService,
+                    persistenceFactory.timetableDao(),
+                    persistenceFactory.timetableEntryDao(),
+                    persistenceFactory.solverRunDao(),
+                    clock);
         } else {
             this.persistenceFactory = null;
             this.authenticationService = null;
             this.dashboardService = null;
             this.adminBootstrapService = null;
             this.academicServices = null;
+            this.timetableSchedulingService = null;
         }
     }
 
@@ -187,5 +199,12 @@ public final class ApplicationContext {
             throw new IllegalStateException("Database configuration is incomplete.");
         }
         return academicServices;
+    }
+
+    public TimetableSchedulingService getTimetableSchedulingService() {
+        if (timetableSchedulingService == null) {
+            throw new IllegalStateException("Database configuration is incomplete.");
+        }
+        return timetableSchedulingService;
     }
 }

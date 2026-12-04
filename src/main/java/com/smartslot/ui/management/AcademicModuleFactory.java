@@ -1,7 +1,11 @@
 package com.smartslot.ui.management;
 
 import com.smartslot.app.AcademicServices;
+import com.smartslot.service.TimetableSchedulingService;
+import com.smartslot.ui.scheduling.ConflictAnalysisPanel;
+import com.smartslot.ui.scheduling.TimetableGenerationPanel;
 import com.smartslot.ui.shell.MainShellFrame;
+import com.smartslot.util.AppClock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -9,9 +13,10 @@ import javax.swing.JPanel;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
-/** Builds Phase 4 academic management workspace panels. */
+/** Builds Phase 4 academic management and Phase 5 scheduling workspace panels. */
 public final class AcademicModuleFactory {
 
     private static final Logger log = LoggerFactory.getLogger(AcademicModuleFactory.class);
@@ -20,7 +25,23 @@ public final class AcademicModuleFactory {
     }
 
     public static Map<String, JPanel> createAll(AcademicServices services, Runnable onDataChanged) {
+        return createAll(services, null, AppClock.system(), onDataChanged);
+    }
+
+    public static Map<String, JPanel> createAll(
+            AcademicServices services,
+            TimetableSchedulingService schedulingService,
+            Runnable onDataChanged) {
+        return createAll(services, schedulingService, AppClock.system(), onDataChanged);
+    }
+
+    public static Map<String, JPanel> createAll(
+            AcademicServices services,
+            TimetableSchedulingService schedulingService,
+            AppClock clock,
+            Runnable onDataChanged) {
         Objects.requireNonNull(services, "services");
+        AppClock effectiveClock = clock == null ? AppClock.system() : clock;
         Runnable notify = onDataChanged == null ? () -> {} : onDataChanged;
         Map<String, JPanel> modules = new LinkedHashMap<>();
         put(modules, MainShellFrame.MODULE_TERMS,
@@ -43,6 +64,19 @@ public final class AcademicModuleFactory {
                 () -> new AvailabilityManagementPanel(services, notify));
         put(modules, MainShellFrame.MODULE_TEACHING_REQ,
                 () -> new TeachingRequirementManagementPanel(services, notify));
+        if (schedulingService != null) {
+            AtomicReference<TimetableGenerationPanel> generation = new AtomicReference<>();
+            put(modules, MainShellFrame.MODULE_TIMETABLES, () -> {
+                TimetableGenerationPanel panel =
+                        new TimetableGenerationPanel(services, schedulingService, effectiveClock);
+                generation.set(panel);
+                return panel;
+            });
+            put(modules, MainShellFrame.MODULE_CONFLICTS, () -> new ConflictAnalysisPanel(() -> {
+                TimetableGenerationPanel panel = generation.get();
+                return panel == null ? null : panel.lastResult();
+            }));
+        }
         return modules;
     }
 

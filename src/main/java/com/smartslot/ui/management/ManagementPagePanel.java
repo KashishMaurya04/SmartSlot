@@ -6,6 +6,9 @@ import com.smartslot.ui.components.LoadingPanel;
 import com.smartslot.ui.components.PrimaryButton;
 import com.smartslot.ui.components.SecondaryButton;
 import com.smartslot.ui.components.SectionHeader;
+import com.smartslot.ui.support.AdaptiveTableSupport;
+import com.smartslot.ui.support.NestedScrollSupport;
+import com.smartslot.ui.support.VisibleCardPanel;
 import com.smartslot.ui.theme.UiTheme;
 
 import javax.swing.BorderFactory;
@@ -17,6 +20,7 @@ import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.RowFilter;
+import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -25,7 +29,6 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.TableColumnModel;
 import javax.swing.table.TableRowSorter;
 import java.awt.BorderLayout;
-import java.awt.CardLayout;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -34,25 +37,26 @@ import java.util.Objects;
 import java.util.function.IntSupplier;
 
 /**
- * Shared management page chrome: fixed heading/toolbar, scrollable table, fixed action bar.
- * Designed for 1366×768 and larger without nested vertical scrollbars.
+ * Shared management page chrome: content-adaptive table, actions immediately below the table,
+ * top-aligned card so unused workspace background remains outside the content.
  */
 public final class ManagementPagePanel extends JPanel {
 
     private final JTextField searchField = new JTextField(18);
     private final JPanel filterHost = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
     private final JLabel countLabel = new JLabel("0 records");
-    private final CardLayout bodyLayout = new CardLayout();
-    private final JPanel body = new JPanel(bodyLayout);
+    private final VisibleCardPanel body = new VisibleCardPanel();
     private final LoadingPanel loadingPanel = new LoadingPanel("Loading…");
     private final EmptyStatePanel emptyPanel;
     private final ErrorPanel errorPanel;
     private final JPanel tableHost = new JPanel(new BorderLayout());
+    private final JPanel actionBar = new JPanel(new BorderLayout(8, 0));
     private final PrimaryButton addButton = new PrimaryButton("Add");
     private final SecondaryButton editButton = new SecondaryButton("Edit");
     private final SecondaryButton deactivateButton = new SecondaryButton("Deactivate");
     private final SecondaryButton refreshButton = new SecondaryButton("Refresh");
     private JTable table;
+    private JScrollPane tableScroll;
     private TableRowSorter<? extends AbstractTableModel> sorter;
 
     public ManagementPagePanel(String title, String description, String emptyMessage) {
@@ -62,36 +66,44 @@ public final class ManagementPagePanel extends JPanel {
         emptyPanel = new EmptyStatePanel("No records", emptyMessage);
         errorPanel = new ErrorPanel("Unable to load records.", "An unexpected error occurred.");
 
-        JPanel north = new JPanel(new BorderLayout(0, 8));
-        north.setOpaque(false);
-        north.add(new SectionHeader(title, description), BorderLayout.NORTH);
-
+        JPanel header = new JPanel(new BorderLayout(0, 8));
+        header.setOpaque(false);
+        header.add(new SectionHeader(title, description), BorderLayout.NORTH);
         filterHost.setOpaque(false);
         filterHost.add(labeled("Search", searchField));
-        north.add(filterHost, BorderLayout.CENTER);
-        add(north, BorderLayout.NORTH);
+        header.add(filterHost, BorderLayout.CENTER);
+
+        JPanel contentCard = new JPanel(new BorderLayout(0, 8));
+        contentCard.setOpaque(true);
+        contentCard.setBackground(UiTheme.CARD_BG);
+        contentCard.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(UiTheme.BORDER),
+                new EmptyBorder(12, 12, 12, 12)));
 
         body.setOpaque(false);
-        body.add(loadingPanel, "loading");
-        body.add(emptyPanel, "empty");
-        body.add(errorPanel, "error");
-        body.add(tableHost, "table");
-        add(body, BorderLayout.CENTER);
+        body.addCard(loadingPanel, "loading");
+        body.addCard(emptyPanel, "empty");
+        body.addCard(errorPanel, "error");
+        body.addCard(tableHost, "table");
+        contentCard.add(body, BorderLayout.NORTH);
 
-        JPanel south = new JPanel(new BorderLayout(8, 0));
-        south.setOpaque(false);
-        south.setBorder(new EmptyBorder(4, 0, 0, 0));
+        actionBar.setOpaque(false);
+        actionBar.setBorder(new EmptyBorder(4, 0, 0, 0));
+        actionBar.setLayout(new FlowLayout(FlowLayout.LEFT, 8, 4));
         countLabel.setFont(UiTheme.font(12, Font.PLAIN));
         countLabel.setForeground(UiTheme.TEXT_SECONDARY);
-        south.add(countLabel, BorderLayout.WEST);
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        actions.setOpaque(false);
-        actions.add(addButton);
-        actions.add(editButton);
-        actions.add(deactivateButton);
-        actions.add(refreshButton);
-        south.add(actions, BorderLayout.EAST);
-        add(south, BorderLayout.SOUTH);
+        actionBar.add(countLabel);
+        actionBar.add(addButton);
+        actionBar.add(editButton);
+        actionBar.add(deactivateButton);
+        actionBar.add(refreshButton);
+        contentCard.add(actionBar, BorderLayout.SOUTH);
+
+        JPanel stack = new JPanel(new BorderLayout(0, 8));
+        stack.setOpaque(false);
+        stack.add(header, BorderLayout.NORTH);
+        stack.add(contentCard, BorderLayout.SOUTH);
+        add(stack, BorderLayout.NORTH);
 
         editButton.setEnabled(false);
         deactivateButton.setEnabled(false);
@@ -105,7 +117,7 @@ public final class ManagementPagePanel extends JPanel {
     public void bindTable(JTable table, AbstractTableModel model) {
         this.table = Objects.requireNonNull(table);
         table.setRowHeight(28);
-        table.setFillsViewportHeight(true);
+        table.setFillsViewportHeight(false);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setAutoCreateRowSorter(true);
         table.setAutoResizeMode(JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS);
@@ -124,14 +136,13 @@ public final class ManagementPagePanel extends JPanel {
             @Override public void changedUpdate(DocumentEvent e) { applyFilter(); }
         });
         installTruncationTooltips(table);
-        JScrollPane scroll = new JScrollPane(table);
-        scroll.setBorder(BorderFactory.createLineBorder(UiTheme.BORDER));
-        scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
-        scroll.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
-        scroll.getViewport().setBackground(UiTheme.CARD_BG);
-        scroll.setPreferredSize(new Dimension(900, 420));
+        tableScroll = new JScrollPane(table);
+        tableScroll.setBorder(BorderFactory.createLineBorder(UiTheme.BORDER));
+        tableScroll.getViewport().setBackground(UiTheme.CARD_BG);
+        NestedScrollSupport.installBoundaryPassthrough(tableScroll);
+        AdaptiveTableSupport.apply(table, tableScroll);
         tableHost.removeAll();
-        tableHost.add(scroll, BorderLayout.CENTER);
+        tableHost.add(tableScroll, BorderLayout.NORTH);
         tableHost.revalidate();
     }
 
@@ -156,17 +167,20 @@ public final class ManagementPagePanel extends JPanel {
             sorter.setRowFilter(RowFilter.regexFilter("(?i)" + java.util.regex.Pattern.quote(query)));
         }
         updateCount(table == null ? 0 : table.getRowCount());
+        refreshTableViewport();
     }
 
     public void showLoading() {
         loadingPanel.start();
-        bodyLayout.show(body, "loading");
+        body.showCard("loading");
+        relayout();
     }
 
     public void showEmpty() {
         loadingPanel.stop();
-        bodyLayout.show(body, "empty");
+        body.showCard("empty");
         updateCount(0);
+        relayout();
     }
 
     public void showError(String message) {
@@ -174,14 +188,17 @@ public final class ManagementPagePanel extends JPanel {
         errorPanel.setContent(
                 "Unable to load records.",
                 message == null ? "An unexpected error occurred." : message);
-        bodyLayout.show(body, "error");
+        body.showCard("error");
+        relayout();
     }
 
     public void showTable(IntSupplier visibleCount) {
         loadingPanel.stop();
-        bodyLayout.show(body, "table");
+        body.showCard("table");
         updateCount(visibleCount == null ? 0 : visibleCount.getAsInt());
         applyFilter();
+        refreshTableViewport();
+        relayout();
     }
 
     public void updateCount(int count) {
@@ -206,12 +223,43 @@ public final class ManagementPagePanel extends JPanel {
     public JTextField getSearchField() { return searchField; }
     public JTable getTable() { return table; }
 
+    /** Exposed for layout regression tests. */
+    JScrollPane tableScrollForTest() {
+        return tableScroll;
+    }
+
+    JPanel actionBarForTest() {
+        return actionBar;
+    }
+
     public void setActionsEnabled(boolean enabled) {
         addButton.setEnabled(enabled);
         refreshButton.setEnabled(enabled);
         boolean selected = table != null && table.getSelectedRow() >= 0;
         editButton.setEnabled(enabled && selected);
         deactivateButton.setEnabled(enabled && selected);
+    }
+
+    private void refreshTableViewport() {
+        if (table == null || tableScroll == null) {
+            return;
+        }
+        AdaptiveTableSupport.refreshViewport(
+                table,
+                tableScroll,
+                AdaptiveTableSupport.maxVisibleRowsFor(
+                        tableScroll, table, AdaptiveTableSupport.DEFAULT_ABSOLUTE_MAX_ROWS));
+    }
+
+    private void relayout() {
+        revalidate();
+        repaint();
+        SwingUtilities.invokeLater(() -> {
+            revalidate();
+            if (getParent() != null) {
+                getParent().revalidate();
+            }
+        });
     }
 
     private static void installTruncationTooltips(JTable table) {

@@ -56,7 +56,7 @@ class AuthIntegrationIT {
         } finally {
             PasswordHasher.clear(password);
         }
-        IntegrationDbSupport.assertSafeDatabase(factory);
+        IntegrationDbSupport.assertBaselineUnchanged(factory);
         assertEquals(1, IntegrationDbSupport.tableCounts(factory).get("users"));
     }
 
@@ -67,7 +67,7 @@ class AuthIntegrationIT {
             new JdbcUserDao().insert(connection, baseUser(username, "hash-one"));
             new JdbcUserDao().insert(connection, baseUser(username, "hash-two"));
         });
-        IntegrationDbSupport.assertSafeDatabase(factory);
+        IntegrationDbSupport.assertBaselineUnchanged(factory);
     }
 
     @Test
@@ -86,7 +86,7 @@ class AuthIntegrationIT {
         } finally {
             PasswordHasher.clear(password);
         }
-        IntegrationDbSupport.assertSafeDatabase(factory);
+        IntegrationDbSupport.assertBaselineUnchanged(factory);
     }
 
     @Test
@@ -105,7 +105,7 @@ class AuthIntegrationIT {
         assertEquals(3, snapshot.getDepartmentCount());
         assertEquals(63, snapshot.getWeeklyOccupiedPeriodsTotal());
         assertEquals(5, snapshot.getBatchDemands().size());
-        IntegrationDbSupport.assertSafeDatabase(factory);
+        IntegrationDbSupport.assertBaselineUnchanged(factory);
     }
 
     private static UserAccount baseUser(String username, String hash) {

@@ -31,6 +31,10 @@
 
         <!-- Overridable: mvn exec:java "-Dexec.mainClass=com.smartslot.tools.ReadOnlyJdbcSmokeProbe" -->
         <exec.mainClass>com.smartslot.app.SmartSlotApplication</exec.mainClass>
+
+        <!-- Failsafe-forwarded managed dataset authorization (empty = unset / reference path) -->
+        <smartslot.it.dataset></smartslot.it.dataset>
+        <smartslot.it.dataset.confirm></smartslot.it.dataset.confirm>
     </properties>
 
     <dependencies>
@@ -169,6 +173,9 @@
                             </includes>
                             <systemPropertyVariables>
                                 <smartslot.db.it>true</smartslot.db.it>
+                                <!-- Propagate CLI -D values into the Failsafe JVM explicitly -->
+                                <smartslot.it.dataset>${smartslot.it.dataset}</smartslot.it.dataset>
+                                <smartslot.it.dataset.confirm>${smartslot.it.dataset.confirm}</smartslot.it.dataset.confirm>
                             </systemPropertyVariables>
                         </configuration>
                         <executions>

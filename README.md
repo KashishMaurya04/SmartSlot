@@ -19,18 +19,26 @@ Manual timetable preparation must simultaneously respect faculty availability an
 - Authenticated application shell, dashboard with live KPIs, weekly demand chart
 - Environment-based configuration; unit and live integration tests
 
-### Implemented (Phase 4 — formally accepted 2026-12-03)
+### Implemented (Phase 4 — accepted, commit `43a9cbc`)
 
 - Academic terms, departments, faculty, subjects, batches, rooms, time slots
 - Faculty–subject qualifications and weekly availability matrix
 - Teaching requirements (mandatory or flexible faculty) and scheduling-readiness checks
 - Workspace initialization fix (`AvailabilityManagementPanel` blueprint/`JTable` order)
 
-### Planned (Phase 5+)
+### Implemented (Phase 5 — officially closed 2026-12-04)
 
-- Greedy timetable generation, conflict explanation, ranked repairs, quality scoring (P0)
-- Backtracking, parallel comparison, substitutes, CSV (P1)
-- Optional Simulated Annealing and versioning (P2)
+- Greedy and bounded backtracking timetable generation with independent validation
+- Conflict explanations, quality scoring (0–100), explicit algorithm comparison selection
+- Timetable preview (batch/faculty/classroom/laboratory), saved timetable retrieval
+- Duplicate-draft prevention (canonical content fingerprint); cancelled/timeout-safe background solve
+- Explicit DRAFT persistence only (preview never writes); expired-term demonstration policy
+- FlatLaf 3.8-compatible per-component button styles; content-adaptive management tables and Conflict Analysis
+- Managed integration testing with demonstration baseline preservation (883; drafts 184/185/212)
+
+### Planned (Phase 6+)
+
+- Operational activation, ranked repairs, substitutes, parallel comparison, Simulated Annealing
 
 ## Technology Stack
 
@@ -135,7 +143,9 @@ mvn -q exec:java "-Dexec.mainClass=com.smartslot.tools.ReadOnlyJdbcSmokeProbe" "
 
 **Phase 2** formally closed (2026-12-01; baseline **687**).
 **Phase 3** formally closed (2026-12-02; baseline **688** / users=1; 121/121 tests ×2).
-**Phase 4** formally accepted (2026-12-03; live **170/170** ×2; smoke **688/688** ×2; manual GUI checklist complete). Git commit pending operator authorization. Phase 5 not started — see [`docs/PHASE_5_HANDOVER.md`](docs/PHASE_5_HANDOVER.md).
+**Phase 4** formally accepted (commit `43a9cbc`).
+**Phase 5** officially closed (2026-12-04): operator managed IT **257/257** on baseline **883**; final offline **227/227**; dynamic layout GUI accepted — see [`docs/PHASE_5_FINAL_ENGINEERING_CLOSURE_REPORT.md`](docs/PHASE_5_FINAL_ENGINEERING_CLOSURE_REPORT.md). Phase 6 not started.
+
 
 ## Roadmap
 
@@ -152,7 +162,8 @@ See [`docs/DEVELOPMENT_ROADMAP.md`](docs/DEVELOPMENT_ROADMAP.md).
 | [PHASE_2_FINAL_ACCEPTANCE_REPORT.md](docs/PHASE_2_FINAL_ACCEPTANCE_REPORT.md) | Phase 2 acceptance |
 | [PHASE_3_FINAL_ACCEPTANCE_REPORT.md](docs/PHASE_3_FINAL_ACCEPTANCE_REPORT.md) | Phase 3 acceptance |
 | [PHASE_4_FINAL_CLOSURE_REPORT.md](docs/PHASE_4_FINAL_CLOSURE_REPORT.md) | Phase 4 closure |
-| [PHASE_5_HANDOVER.md](docs/PHASE_5_HANDOVER.md) | Phase 5 scheduling handoff |
+| [PHASE_5_FINAL_ENGINEERING_CLOSURE_REPORT.md](docs/PHASE_5_FINAL_ENGINEERING_CLOSURE_REPORT.md) | Phase 5 closure / FlatLaf fix |
+| [PHASE_6_HANDOVER.md](docs/PHASE_6_HANDOVER.md) | Phase 6 handoff (do not start until authorized) |
 | [ADMIN_BOOTSTRAP_GUIDE.md](docs/ADMIN_BOOTSTRAP_GUIDE.md) | First-admin bootstrap |
 | [UI_UX_DESIGN.md](docs/UI_UX_DESIGN.md) | UI guidelines |
 | [TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md) | Testing |
@@ -161,12 +172,15 @@ See [`docs/DEVELOPMENT_ROADMAP.md`](docs/DEVELOPMENT_ROADMAP.md).
 
 ## Known Limitations
 
-- Phase 5+ scheduling / conflict repair / substitutes not implemented (sidebar placeholders)
+- Phase 6+ activation / ranked repair / substitutes / parallel comparison / Simulated Annealing not started
 - Packaged JAR is thin (use `mvn exec:java`); Maven Ctrl+C ≠ GUI lifecycle shutdown
 - Login throttle is process-local only
 - Composite self-FK limitation (`FK_DIAGNOSTIC_RESULT=ACCEPTED`); DAO parent consistency does not cover direct SQL (**ADR-025** temporary mitigation)
 - Ancestry-cycle validation and academic-term immutability required before user-facing timetable versioning
+- Application-level duplicate-draft protection does not stop raw SQL inserts
 - Deferred polish: `PasswordFieldPanel` still uses deprecated `JPasswordField.getText()` for caret length after show/hide
+- Failsafe may warn that `smartslot.it.dataset*` system properties are set twice (CLI `-D` plus pom `systemPropertyVariables` forwarding); harmless; do not change IT infrastructure unless needed
+
 
 ## UNRELATED_COHOSTED_APP Notice
 

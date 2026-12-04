@@ -1,7 +1,9 @@
 package com.smartslot.it;
 
+import com.smartslot.db.AcceptedBaselines;
 import com.smartslot.db.DatabaseHealthCheck;
 import com.smartslot.db.PersistenceFactory;
+import com.smartslot.it.support.DatasetModeContext;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
@@ -17,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class DatabaseSafetyGuardIT {
 
     private static PersistenceFactory factory;
+    private static DatasetModeContext.Session session;
     private static Map<String, Integer> baselineCounts;
     private static Map<String, String> baselineFingerprints;
 
@@ -24,9 +27,11 @@ class DatabaseSafetyGuardIT {
     static void setUp() {
         IntegrationDbSupport.requireLiveItMode();
         factory = IntegrationDbSupport.factory();
-        IntegrationDbSupport.assertSafeDatabase(factory);
-        baselineCounts = IntegrationDbSupport.tableCounts(factory);
-        baselineFingerprints = IntegrationDbSupport.academicFingerprints(factory);
+        session = DatasetModeContext.ensureInitialized(factory);
+        baselineCounts = Map.copyOf(session.expectedCounts());
+        baselineFingerprints = session.mode() == DatasetModeContext.Mode.MANAGED
+                ? Map.copyOf(session.managedSnapshot().fingerprints())
+                : IntegrationDbSupport.academicFingerprints(factory);
     }
 
     @Test
@@ -42,22 +47,34 @@ class DatabaseSafetyGuardIT {
 
     @Test
     @Order(2)
-    void schema_hasExactlySixteenTablesMatchingBaseline() {
+    void schema_hasExactlySixteenTablesMatchingActiveModeBaseline() {
         assertEquals(16, baselineCounts.size());
-        assertEquals(IntegrationDbSupport.EXPECTED_BASELINE, baselineCounts);
-        assertEquals(
-                IntegrationDbSupport.AcceptedBaseline.PHASE3_POST_BOOTSTRAP,
-                IntegrationDbSupport.resolveSupportedBaseline(baselineCounts));
-        int total = IntegrationDbSupport.totalRecords(baselineCounts);
-        assertEquals(IntegrationDbSupport.EXPECTED_TOTAL_RECORDS, total);
-        assertEquals(688, IntegrationDbSupport.EXPECTED_TOTAL_RECORDS);
+        Map<String, Integer> live = IntegrationDbSupport.tableCounts(factory);
+        assertEquals(baselineCounts, live);
+        int total = IntegrationDbSupport.totalRecords(live);
+        assertEquals(session.expectedTotal(), total);
+
+        if (session.mode() == DatasetModeContext.Mode.REFERENCE_PHASE3) {
+            assertEquals(IntegrationDbSupport.EXPECTED_BASELINE, baselineCounts);
+            assertEquals(
+                    IntegrationDbSupport.AcceptedBaseline.PHASE3_POST_BOOTSTRAP,
+                    IntegrationDbSupport.resolveSupportedBaseline(baselineCounts));
+            assertEquals(688, IntegrationDbSupport.EXPECTED_TOTAL_RECORDS);
+        } else {
+            assertEquals(DatasetModeContext.Mode.MANAGED, session.mode());
+            // Strict constants remain documentation of the reference baseline.
+            assertEquals(688, AcceptedBaselines.PHASE3_TOTAL);
+            assertEquals(688, IntegrationDbSupport.EXPECTED_TOTAL_RECORDS);
+        }
     }
 
     @Test
     @Order(3)
-    void academicFingerprints_areStable() {
+    void academicFingerprints_areStableAgainstPreTestCapture() {
         Map<String, String> again = IntegrationDbSupport.academicFingerprints(factory);
+        assertEquals(16, again.size());
         assertEquals(baselineFingerprints, again);
+        IntegrationDbSupport.assertBaselineUnchanged(factory);
     }
 
     static Map<String, Integer> capturedBaselineCounts() {

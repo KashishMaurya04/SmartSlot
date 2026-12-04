@@ -402,3 +402,51 @@ No replacement CHECK. Comments in V001 document Java enforcement responsibility.
 | Alternatives | Defer acceptance for PasswordFieldPanel deprecation polish; require fat JAR before closure |
 | Reason | Remaining items are non-blocking maintenance/lifecycle documentation; demonstration surface is academic management |
 | Consequences | Phase 5 scheduling engine may begin only after explicit authorization; proposed commit message retained until operator runs Git commit |
+
+## ADR-034 — Phase 5 official closure
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-04 |
+| Status | Accepted |
+| Context | Operator accepted final dynamic layout GUI; managed IT COMPARE_OK on baseline 883; offline 227/227 after UI-only layout remediation |
+| Decision | Officially close Phase 5 with local commit `feat: implement explainable timetable scheduling engine and algorithm comparison`; preserve 688/818/883 baselines and drafts 184/185/212; do not start Phase 6 until separately authorized |
+| Alternatives | Defer commit for further cosmetic polish; re-run live IT after UI-only changes |
+| Reason | Functional and layout acceptance complete; live IT evidence predates final UI-only corrections but DB was preserved and UI changes are non-persistence |
+| Consequences | Phase 6 may begin only after explicit authorization; historical duplicate drafts retained intentionally |
+
+## ADR-031 — Phase 5 accelerated scheduling engine (preview-first drafts)
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-03 |
+| Status | Accepted — Phase 5 officially closed 2026-12-04 |
+| Context | Demo dates 7/14 Dec 2026; reference ACTIVE term calendar ends 5 Dec 2026; operator authorized all three Phase 5 packages |
+| Decision | Independent `scheduler` package (no Swing/JDBC); greedy + backtracking; independent validator; quality 0–100; expired-term demonstration purpose with acknowledgement; generate/compare are in-memory; Save Draft only for complete validated schedules with null parent + fingerprint staleness check |
+| Alternatives | Auto-persist every run; activate timetables in Phase 5; alter term dates; add schema tables |
+| Reason | Protects 688 baseline, ADR-025, and demo honesty while delivering explainable scheduling |
+| Consequences | Live `db-it` + GUI checklist required before Phase 5 commit; activation/lineage/repairs deferred to Phase 6 |
+
+## ADR-032 — Phase 5 saved retrieval, duplicate drafts, and managed 818 dataset
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-03 |
+| Status | Accepted — Phase 5 officially closed 2026-12-04 (demo baseline now 883) |
+| Context | Operator verified 818-record demo DB with drafts 184/185; missing saved UI; accidental duplicate saves; ambiguous Compare save target |
+| Decision | Read-only Saved Timetables UI; application-level canonical content fingerprint under version advisory lock (no schema migration); explicit Greedy/Backtracking selection after Compare; keep strict baseline 688; require managed-mode properties for Failsafe on non-688 datasets |
+| Alternatives | Unique DB constraint (needs migration); silent overwrite; auto-prefer Backtracking; rewrite baseline to 818 |
+| Reason | Demonstration readiness without destroying historical drafts or weakening reference assertions |
+| Consequences | Direct SQL can still insert duplicates; Phase5SchedulingIT fail-closes on 818 without managed confirmation; activation remains Phase 6 |
+
+## ADR-033 — Shared DatasetModeContext for Failsafe
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-04 |
+| Status | Accepted — operator managed IT passed 2026-12-04 on baseline 883 |
+| Context | Managed IT on 818 failed in 9 IT classes: `assertSafeDatabase` always called `AcceptedBaselines.resolve` (688-only) |
+| Decision | Central `DatasetModeContext` with immutable captured managed baseline; `assertSafeDatabase` / `assertBaselineUnchanged` mode-aware; keep strict 688 constants; never hard-code 818; forward managed props in Failsafe `systemPropertyVariables` |
+| Alternatives | Skip IT classes on managed; rewrite reference baseline to 818; per-class ad hoc guards only |
+| Reason | Preserve reference honesty and demonstration dataset integrity |
+| Consequences | Operator must re-run managed Failsafe; offline suites for mode selection live outside `com.smartslot.it` (Surefire excludes `**/it/**`) |

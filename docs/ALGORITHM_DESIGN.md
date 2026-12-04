@@ -1,5 +1,7 @@
 # SmartSlot — Algorithm Design
 
+Phase 5 implementation detail: `docs/SCHEDULING_ENGINE_DESIGN.md`, constraint IDs in `docs/SCHEDULING_CONSTRAINT_CATALOG.md`, scoring in `docs/QUALITY_SCORING_MODEL.md`. Production solvers: `GreedyScheduler`, `BacktrackingScheduler` under `com.smartslot.scheduler.algorithm`.
+
 ## Problem Definition
 
 Assign each teaching requirement occurrence to a feasible combination of **faculty**, **room**, and **time slot sequence** within a weekly timetable such that all **hard constraints** hold and **soft constraints** are optimized as secondary objectives.

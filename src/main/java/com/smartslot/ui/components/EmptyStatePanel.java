@@ -20,7 +20,7 @@ public final class EmptyStatePanel extends JPanel {
   public EmptyStatePanel(String titleText, String detailText) {
     super(new BorderLayout());
     setOpaque(false);
-    setBorder(new EmptyBorder(48, 24, 48, 24));
+    setBorder(new EmptyBorder(20, 16, 20, 16));
 
     title = new JLabel(titleText, SwingConstants.CENTER);
     title.setFont(UiTheme.font(16, Font.BOLD));

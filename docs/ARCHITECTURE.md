@@ -169,5 +169,6 @@ See `DECISION_LOG.md` (ADR-001…ADR-026).
 - Working term is session-scoped (`WorkingTermContext`); distinct from persisted term status and calendar dates
 - Availability editor preserves missing-row = unavailable; Save uses targeted insert/update
 - Workspace open requires successful module construction; `AvailabilityManagementPanel` initializes `GridBlueprint` before `JTable`
-- Phase 5/6 modules remain placeholders; scheduling engine handoff: `docs/PHASE_5_HANDOVER.md`
+- Phase 5 scheduling engine + Timetables/Conflicts UI implemented; design: `docs/SCHEDULING_ENGINE_DESIGN.md`
+- Phase 6 deferred features: `docs/PHASE_6_HANDOVER.md`
 - ADR-025 / advisory-lock concurrency limitations unchanged

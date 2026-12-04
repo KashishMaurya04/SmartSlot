@@ -98,7 +98,7 @@ class DaoIntegrationIT {
 
             assertEquals(Optional.empty(), dao.findByCode(connection, "___missing_code___"));
         });
-        IntegrationDbSupport.assertSafeDatabase(factory);
+        IntegrationDbSupport.assertBaselineUnchanged(factory);
     }
 
     @Test
@@ -119,7 +119,7 @@ class DaoIntegrationIT {
             assertFalse(loaded.toString().contains("pbkdf2"));
             assertFalse(loaded.toString().toLowerCase().contains("password"));
         });
-        IntegrationDbSupport.assertSafeDatabase(factory);
+        IntegrationDbSupport.assertBaselineUnchanged(factory);
     }
 
     @Test
@@ -135,6 +135,6 @@ class DaoIntegrationIT {
             assertEquals(4, IntegrationDbSupport.count(connection, "departments"));
             assertEquals(code, new JdbcDepartmentDao().findById(connection, id).orElseThrow().getCode());
         });
-        IntegrationDbSupport.assertSafeDatabase(factory);
+        IntegrationDbSupport.assertBaselineUnchanged(factory);
     }
 }

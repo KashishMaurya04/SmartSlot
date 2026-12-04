@@ -62,7 +62,7 @@ class Phase4AcademicCrudIT {
             ctx.rollbackFixtures();
             ctx.close();
         }
-        IntegrationDbSupport.assertSafeDatabase(liveFactory);
+        IntegrationDbSupport.assertBaselineUnchanged(liveFactory);
     }
 
     @Test

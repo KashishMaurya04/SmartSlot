@@ -1,50 +1,49 @@
 # Managed Dataset Testing Strategy
 
-## Mode A — Accepted reference dataset
+## Purpose
 
-Strict Phase 3 post-bootstrap baseline:
+Support Failsafe integration tests against either:
 
-- 16 tables, total **688**, users=1 legitimate ACTIVE ADMIN
-- Exact per-table counts in `IntegrationDbSupport.PHASE3_POST_BOOTSTRAP_BASELINE`
-- Smoke: `-Dsmartslot.smoke.mode=phase3-admin`
+1. **Strict reference** — exact `AcceptedBaselines.PHASE3_POST_BOOTSTRAP` (**688** records; empty timetables / entries / solver_runs).
+2. **Managed demonstration** — operator-authorized non-reference datasets. Failsafe **captures** live counts/fingerprints; it does not rewrite the strict 688 reference map.
+   - Historical evidence: **818** (drafts 184/185).
+   - Current operator demonstration: **883** (drafts 184/185/212; solvers 109/110/155) — enforced by `ManagedDatasetAudit` verify only.
 
-Use for demonstration integrity and Failsafe guards.
+Strict **688** remains the documented reference. Managed mode never activates from counts alone.
 
-## Mode B — Managed academic dataset
+## Authorization properties
 
-Explicitly selected only when the operator authorizes a non-reference dataset.
+| Property | Required value |
+|---|---|
+| `-Dsmartslot.it.dataset` | `managed` |
+| `-Dsmartslot.it.dataset.confirm` | `I_CONFIRM_MANAGED_DATASET` |
 
-### Exact selection (both properties required)
+Both are forwarded into the Failsafe JVM via `pom.xml` `systemPropertyVariables` (`${smartslot.it.dataset}` / `${smartslot.it.dataset.confirm}`). Incomplete authorization fails closed.
 
-```powershell
-mvn -Pdb-it verify `
-  "-Dsmartslot.it.dataset=managed" `
-  "-Dsmartslot.it.dataset.confirm=I_CONFIRM_MANAGED_DATASET"
+## Shared mechanism
 
-mvn -q exec:java `
-  "-Dexec.mainClass=com.smartslot.tools.ManagedDatasetVerifier" `
-  "-Dsmartslot.it.dataset=managed" `
-  "-Dsmartslot.it.dataset.confirm=I_CONFIRM_MANAGED_DATASET"
-```
+| Component | Role |
+|---|---|
+| `DatasetModeContext` | JVM-wide mode + immutable pre-test snapshot |
+| `IntegrationDbSupport.assertSafeDatabase` | Suite entry → `DatasetModeContext.ensureInitialized` |
+| `IntegrationDbSupport.assertBaselineUnchanged` | Post-test preservation against the **original** capture |
+| `ManagedDatasetSupport` | Capture/compare counts + credential-safe fingerprints |
+| `ManagedDatasetVerifier` | Lightweight CLI probe + property helpers |
+| `ManagedDatasetAudit` | Operator verify/capture/compare outside Maven clean |
 
-Default / omitted properties ⇒ **reference mode** only. Mismatched counts never auto-select managed mode.
+Managed baseline cannot be silently recaptured to hide drift: later guards compare against the first immutable snapshot.
 
-Before tests (`ManagedDatasetSupport.capture`):
+## Fingerprint coverage (16 tables)
 
-1. Validate DB identity (`smartslot_db` / `smartslot_app`)
-2. Validate schema (16 tables)
-3. Validate legitimate administrator
-4. Reject leaked `it_*` fixtures
-5. Capture counts + academic fingerprints + admin identity (never log password hashes)
+Credential-safe `COUNT` + `CRC32(CONCAT_WS(...))` aggregates.
 
-After tests (`assertUnchanged`):
+**Excluded sensitive / volatile fields:** `users.password_hash`, free-text diagnostics, `config_snapshot_json`, `session_group_id` (entries use requirement/resource/slot/offset instead).
 
-1. Compare counts **and** fingerprints (detects same-count rewrite)
-2. Ensure administrator identity unchanged
-3. Fail closed on drift
+## Fixture safety
 
-Mode B must **not** auto-activate merely because counts differ from 688.
+- Prefer `SharedRollbackConnectionProvider` / `runInRollback` (rollback before auto-commit restore; covers `AssertionError`).
+- `TransactionManagerIT` committed department fixtures: test-owned codes only, cleanup in `finally`, never deletes timetables/entries/solver_runs.
 
-## Fixture policy
+## Operator independent audit
 
-Prefer rollback-only fixtures. Never TRUNCATE/DROP/broad DELETE. Never delete the administrator or seed academic rows.
+Keep before-test fingerprints under **`_evidence/`** (gitignored). Never under `target/` (Maven `clean` deletes `target`; capture mode refuses `/target/` paths). See `PHASE_5_OPERATOR_MANAGED_IT_PROCEDURE.md`.

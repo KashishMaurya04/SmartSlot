@@ -4,6 +4,54 @@ All notable changes to SmartSlot are documented in this file.
 
 ## [Unreleased]
 
+### Phase 5 — Officially closed (2026-12-04)
+
+Commit: `feat: implement explainable timetable scheduling engine and algorithm comparison`
+
+Delivered: scheduling input/session expansion; hard constraints; greedy + bounded backtracking; independent validation; quality scoring; conflict explanations; explicit algorithm comparison; batch/faculty/room views with theory/lab rendering; atomic draft persistence; saved retrieval; duplicate-draft prevention; cancellation; responsive + content-adaptive UI; FlatLaf-compatible button styles; managed IT + dataset audit.
+
+Verification: operator live **257/257** on baseline **883** (COMPARE_OK); final offline **227/227**; operator dynamic-layout GUI accepted. Drafts 184/185/212 and solvers 109/110/155 preserved. Phase 6 not started.
+
+### Fixed — Phase 5 global dynamic layout and intelligent scrolling (2026-12-04)
+
+- Root causes: hardcoded 360px management table viewports + `fillsViewportHeight`; CENTER-expanded Conflict/Management layouts; `CardLayout` preferred size = max of all modules
+- Shared `VisibleCardPanel`, `AdaptiveTableSupport`, `AdaptiveTextSupport`; ManagementPagePanel top-aligned content card with actions under the table
+- Dashboard / placeholders compacted; Availability and Timetable grids left as specialised layouts
+- Offline: `mvn clean verify` **227/227**; operator GUI accepted
+
+### Fixed — Phase 5 FlatLaf 3.8 STYLE compatibility (2026-12-04)
+
+- Root cause: `PrimaryButton` / `SecondaryButton` / `SidebarItem` replace FlatLaf’s `FlatButtonBorder` with EmptyBorder / LineBorder / borderless type, so STYLE keys `borderColor*` and `focusWidth` / `innerFocusWidth` raised `UnknownStyleException` (SEVERE) while tests still passed
+- Fix: `ButtonStyles` retains only FlatButtonUI styleable fill/foreground keys; focus via `setFocusPainted(true)`; visible outlines remain Swing borders
+- Regression: `ButtonStylesContrastTest` constructs real FlatLaf buttons, asserts no unknown-style SEVERE on production styles, and proves capture detects intentional `borderColor`
+- Operator final managed IT (pre-fix, 11:23 IST): offline **217** + IT **40** = **257/257**; DB **883** COMPARE_OK; drafts 184/185/212 preserved
+- Agent offline after fix: `mvn clean verify` **219/219** PASS; `git diff --check` exit 0; no production UnknownStyleException
+- Status: **PHASE_5_FINAL_COMPATIBILITY_FIX_COMPLETE_PENDING_COMMIT_APPROVAL**
+
+### Added — Phase 5 final engineering closure (2026-12-03)
+
+- Saved Timetables tab: read-only list/open of persisted drafts (term filter, metadata, weekly views)
+- Canonical `ScheduleContentFingerprint` duplicate-draft prevention under version advisory lock
+- Explicit Greedy/Backtracking selection after Compare Algorithms (Save Draft bound to selection)
+- Timetable cell multiline/tooltips, classroom/laboratory views, global vs filtered period counts, scroll reset
+- Cancellation behavior tests; fingerprint unit tests; Phase5SchedulingIT managed-mode path for 818-record demo DB
+- Fingerprints extended to timetables / timetable_entries / solver_runs (credential-safe aggregates)
+- Docs: `PHASE_5_FINAL_ENGINEERING_CLOSURE_REPORT.md`
+- Offline: **186/186**; live managed IT + final GUI checks pending; no commit yet
+- Status: **PHASE_5_ENGINEERING_COMPLETE_PENDING_LIVE_AND_GUI**
+
+### Added — Phase 5 scheduling engine, UI, and draft persistence (2026-12-03)
+
+- Independent `com.smartslot.scheduler` (input prep, HC-01–16, greedy, backtracking, validator, scoring, explanations)
+- `TimetableSchedulingService` with compare + fingerprint-gated atomic Save Draft (null parent)
+- Timetables / Conflict analysis Swing modules (batch/faculty/room views, cancel, demo purpose)
+- Offline tests expanded through GUI remediation to **180**; reference-equivalent 63-period offline COMPLETE (greedy + BT); `Phase5SchedulingIT` for `-Pdb-it`
+- Quality presentation: empty → N/A; partial provisional; final; invalid (never empty-as-100)
+- Save Draft: FINAL quality + purpose recheck + expanded fingerprint + version advisory lock
+- Docs: Phase 5 reports, engine/constraint/scoring/persistence designs, demo/user guides, Phase 6 handover
+- Operator live verification: **212/212**, smoke 688 (2026-12-03 14:33 IST); later demo dataset **818** with drafts 184/185
+- GUI remediation: responsive Timetables form, readable purposes, conditional demo ack, readiness summary, empty states, Compare action
+
 ### Accepted — Phase 4 formal closure (2026-12-03)
 
 - Operator: two `mvn -Pdb-it clean verify` → **170/170** each (135 unit + 35 IT); smoke ×2 **SMOKE_OK** at **688/688**

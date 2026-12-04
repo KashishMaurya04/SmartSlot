@@ -2,50 +2,40 @@
 
 ## Current phase
 
-**Phase 4 formally accepted (2026-12-03).** Academic management + scheduling configuration closed for demonstration. Workspace-init NPE fixed; operator verified live IT ×2 (170/170), smoke ×2 (688/688), and all 15 manual GUI checks.
-See `docs/PHASE_4_FINAL_CLOSURE_REPORT.md` and `docs/PHASE_4_ACCEPTANCE_CHECKLIST.md`.
-**Phase 4 Git commit pending operator authorization** (proposed: `feat: implement academic data management and scheduling configuration modules`).
-**Phase 5 not started** — handover prepared in `docs/PHASE_5_HANDOVER.md`; await separate authorization.
+**Phase 5 officially closed and committed (2026-12-04).**
+
+Explainable timetable scheduling (greedy + bounded backtracking), validation, quality scoring, conflict explanations, draft persistence, saved retrieval, duplicate prevention, responsive/dynamic UI, FlatLaf-compatible styles, and managed IT safety are complete. Operator accepted final dynamic layout GUI. Demonstration baseline **883** preserved (drafts 184/185/212). Phase 6 not started.
 
 ## Last verification date
 
-2026-12-03
+2026-12-04
 
 ## Git checkpoints
 
 | Phase | Commit | Message |
 |---|---|---|
-| 2 | `b822665` | database schema and JDBC persistence foundation |
-| 3 | `61bfb76` | secure authentication and administrator dashboard |
-| 4 | *(pending)* | proposed: `feat: implement academic data management and scheduling configuration modules` |
+| 4 | `43a9cbc` | academic data management and scheduling configuration modules |
+| 5 | *(this closure commit)* | `feat: implement explainable timetable scheduling engine and algorithm comparison` |
 
-## Verified baselines
+## Baselines
 
-| Mode | Users | Total |
-|---|---:|---:|
-| Phase 2 historical | 0 | 687 |
-| Phase 3 / Phase 4 reference | 1 | 688 |
+| Mode | Total |
+|---|---:|
+| Strict reference (unchanged) | **688** |
+| Historical demonstration evidence | **818** |
+| Current demonstration (operator-accepted) | **883** |
 
-Administrator: id=62, username=`admin` — do not re-bootstrap or delete.
-Reference academic term dates preserved. ADR-025 limitations unchanged.
-
-## Operator evidence (Phase 4 closure)
+## Evidence
 
 | Check | Result |
 |---|---|
-| `mvn -Pdb-it clean verify` ×2 | 135 + 35 = **170/170** (13:27 and 13:35 IST) |
-| Smoke ×2 | **SMOKE_OK** · 688/688 · users=1 · 16 tables |
-| Manual GUI (15 items) | All passed |
-| Verdict | **PHASE_4_READY_TO_COMMIT** |
-
-## Remaining items
-
-1. Operator: authorize Phase 4 Git commit (no push unless requested)
-2. Operator: authorize Phase 5 separately before scheduling-engine work
-3. Deferred maintenance: `PasswordFieldPanel` deprecated `getText()` caret length; thin JAR packaging
+| Operator live managed IT (2026-12-04 11:23 IST) | **40/40** IT · **217** offline in that run · total **257/257** · `COMPARE_OK` on **883** |
+| Agent offline after final UI layout remediation | **227/227** (`mvn clean verify`) |
+| Operator final dynamic layout GUI acceptance | **Accepted** (2026-12-04) |
+| Drafts 184 / 185 / 212 · solvers 109 / 110 / 155 | Preserved |
+| Verdict | **PHASE_5_OFFICIALLY_CLOSED_AND_COMMITTED** |
 
 ## Next actions
 
-1. Commit Phase 4 when authorized
-2. Demo preparation (7 December 2026) on accepted Phase 4 surface
-3. Begin Phase 5 only after explicit authorization
+1. Prepare Phase 5 demonstration (7 Dec / 14 Dec 2026) using `docs/PHASE_5_DEMONSTRATION_GUIDE.md`
+2. Start Phase 6 only after separate authorization — `docs/PHASE_6_HANDOVER.md`

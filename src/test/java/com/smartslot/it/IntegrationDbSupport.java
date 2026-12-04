@@ -103,43 +103,21 @@ public final class IntegrationDbSupport {
         return new PersistenceFactory(AppConfig.fromEnvironment());
     }
 
+    /**
+     * Suite entry guard. Strict reference mode requires exact 688 / PHASE3_POST_BOOTSTRAP.
+     * Non-reference datasets require explicit managed authorization and an immutable captured baseline.
+     * Does not rewrite the strict 688 reference definition to match demonstration totals.
+     */
     public static void assertSafeDatabase(PersistenceFactory factory) {
-        DatabaseHealthCheck.DatabaseHealthReport health = factory.getHealthCheck().check();
-        if (!health.isHealthy()) {
-            throw new IllegalStateException(
-                    "Safety guard failed: database=" + health.databaseName()
-                            + " account=" + health.authenticatedAccount()
-                            + " selectOne=" + health.selectOneSucceeded());
-        }
-        factory.getTransactionManager().executeInTransaction(connection -> {
-            assertSessionIntegrityEnforced(connection);
-            int crossTermParents = countCrossTermParents(connection);
-            if (crossTermParents != 0) {
-                throw new IllegalStateException(
-                        "Safety guard failed: found " + crossTermParents
-                                + " timetable row(s) with cross-term parent_timetable_id.");
-            }
-            return null;
-        });
-        Map<String, Integer> counts = tableCounts(factory);
-        if (counts.size() != 16) {
-            throw new IllegalStateException("Expected 16 tables, found " + counts.size());
-        }
-        AcceptedBaseline resolved = resolveSupportedBaseline(counts);
-        if (resolved != AcceptedBaseline.PHASE3_POST_BOOTSTRAP) {
-            throw new IllegalStateException(
-                    "Phase 3 Failsafe requires post-bootstrap baseline (users=1, total="
-                            + PHASE3_POST_BOOTSTRAP_TOTAL + "), but resolved " + resolved);
-        }
-        for (Map.Entry<String, Integer> expected : EXPECTED_BASELINE.entrySet()) {
-            Integer actual = counts.get(expected.getKey());
-            if (!Objects.equals(expected.getValue(), actual)) {
-                throw new IllegalStateException(
-                        "Baseline mismatch for " + expected.getKey()
-                                + ": expected " + expected.getValue() + " actual " + actual);
-            }
-        }
-        assertLegitimateAdministratorPresent(factory);
+        com.smartslot.it.support.DatasetModeContext.ensureInitialized(factory);
+    }
+
+    /**
+     * After each IT method: re-assert the active mode's expected counts/fingerprints.
+     * Reference → exact 688 map. Managed → captured pre-test snapshot (not a silent recapture).
+     */
+    public static void assertBaselineUnchanged(PersistenceFactory factory) {
+        com.smartslot.it.support.DatasetModeContext.assertUnchanged(factory);
     }
 
     /**
@@ -230,9 +208,18 @@ public final class IntegrationDbSupport {
         }
     }
 
+    /**
+     * Credential-safe fingerprints for all 16 tables.
+     * Excludes: password_hash, diagnostic_summary free text dumps, config_snapshot_json secrets,
+     * session_group_id randomness (entries use period_offset + resource keys instead).
+     */
     public static Map<String, String> academicFingerprints(PersistenceFactory factory) {
         Map<String, String> fingerprints = new LinkedHashMap<>();
         factory.getTransactionManager().executeInTransaction(connection -> {
+            fingerprints.put("users", fingerprint(connection,
+                    "SELECT COUNT(*), COALESCE(SUM(CRC32(CONCAT_WS('#', id, username, role, status))),0) FROM users"));
+            fingerprints.put("academic_terms", fingerprint(connection,
+                    "SELECT COUNT(*), COALESCE(SUM(CRC32(CONCAT_WS('#', id, academic_year, term_name, start_date, end_date, status))),0) FROM academic_terms"));
             fingerprints.put("departments", fingerprint(connection,
                     "SELECT COUNT(*), COALESCE(SUM(CRC32(CONCAT_WS('#', code, name, active))),0) FROM departments"));
             fingerprints.put("batches", fingerprint(connection,
@@ -241,19 +228,61 @@ public final class IntegrationDbSupport {
                     "SELECT COUNT(*), COALESCE(SUM(CRC32(CONCAT_WS('#', faculty_code, full_name, active))),0) FROM faculty"));
             fingerprints.put("subjects", fingerprint(connection,
                     "SELECT COUNT(*), COALESCE(SUM(CRC32(CONCAT_WS('#', code, classification, active))),0) FROM subjects"));
+            fingerprints.put("faculty_subjects", fingerprint(connection,
+                    "SELECT COUNT(*), COALESCE(SUM(CRC32(CONCAT_WS('#', faculty_id, subject_id))),0) FROM faculty_subjects"));
             fingerprints.put("rooms", fingerprint(connection,
                     "SELECT COUNT(*), COALESCE(SUM(CRC32(CONCAT_WS('#', code, room_type, capacity, active))),0) FROM rooms"));
             fingerprints.put("time_slots", fingerprint(connection,
                     "SELECT COUNT(*), COALESCE(SUM(CRC32(CONCAT_WS('#', weekday, period_number, start_time, end_time))),0) FROM time_slots"));
-            fingerprints.put("teaching_requirements", fingerprint(connection,
-                    "SELECT COUNT(*), COALESCE(SUM(CRC32(CONCAT_WS('#', academic_term_id, batch_id, subject_id, sessions_per_week, periods_per_session, priority, active))),0) FROM teaching_requirements"));
             fingerprints.put("faculty_availability", fingerprint(connection,
                     "SELECT COUNT(*), COALESCE(SUM(CRC32(CONCAT_WS('#', academic_term_id, faculty_id, time_slot_id, is_available))),0) FROM faculty_availability"));
+            fingerprints.put("teaching_requirements", fingerprint(connection,
+                    "SELECT COUNT(*), COALESCE(SUM(CRC32(CONCAT_WS('#', academic_term_id, batch_id, subject_id, sessions_per_week, periods_per_session, priority, active))),0) FROM teaching_requirements"));
+            fingerprints.put("timetables", fingerprint(connection,
+                    "SELECT COUNT(*), COALESCE(SUM(CRC32(CONCAT_WS('#', id, academic_term_id, name, version_number, status, COALESCE(quality_score,0)))),0) FROM timetables"));
+            fingerprints.put("timetable_entries", fingerprint(connection,
+                    "SELECT COUNT(*), COALESCE(SUM(CRC32(CONCAT_WS('#', timetable_id, teaching_requirement_id, batch_id, subject_id, faculty_id, room_id, time_slot_id, period_offset))),0) FROM timetable_entries"));
             fingerprints.put("faculty_leaves", fingerprint(connection,
                     "SELECT COUNT(*), COALESCE(SUM(CRC32(CONCAT_WS('#', faculty_id, start_date, end_date, leave_type, status))),0) FROM faculty_leaves"));
+            fingerprints.put("substitutions", fingerprint(connection,
+                    "SELECT COUNT(*), COALESCE(SUM(CRC32(CONCAT_WS('#', id, timetable_entry_id, time_slot_id, substitute_faculty_id, substitution_date, status))),0) FROM substitutions"));
+            fingerprints.put("solver_runs", fingerprint(connection,
+                    "SELECT COUNT(*), COALESCE(SUM(CRC32(CONCAT_WS('#', id, academic_term_id, COALESCE(timetable_id,0), algorithm_name, status, COALESCE(scheduled_session_count,0)))),0) FROM solver_runs"));
             return null;
         });
+        if (fingerprints.size() != 16) {
+            throw new IllegalStateException("Expected 16 fingerprints, got " + fingerprints.size());
+        }
         return fingerprints;
+    }
+
+    /**
+     * Identity/health checks without asserting the strict 688 reference baseline.
+     * Used by Phase 5 managed-mode IT against the demonstration dataset.
+     */
+    public static void assertHealthyDatabaseIdentity(PersistenceFactory factory) {
+        DatabaseHealthCheck.DatabaseHealthReport health = factory.getHealthCheck().check();
+        if (!health.isHealthy()) {
+            throw new IllegalStateException(
+                    "Safety guard failed: database=" + health.databaseName()
+                            + " account=" + health.authenticatedAccount()
+                            + " selectOne=" + health.selectOneSucceeded());
+        }
+        factory.getTransactionManager().executeInTransaction(connection -> {
+            assertSessionIntegrityEnforced(connection);
+            int crossTermParents = countCrossTermParents(connection);
+            if (crossTermParents != 0) {
+                throw new IllegalStateException(
+                        "Safety guard failed: found " + crossTermParents
+                                + " timetable row(s) with cross-term parent_timetable_id.");
+            }
+            return null;
+        });
+        Map<String, Integer> counts = tableCounts(factory);
+        if (counts.size() != 16) {
+            throw new IllegalStateException("Expected 16 tables, found " + counts.size());
+        }
+        assertLegitimateAdministratorPresent(factory);
     }
 
     private static String fingerprint(Connection connection, String sql) throws SQLException {

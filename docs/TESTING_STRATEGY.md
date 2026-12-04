@@ -48,6 +48,8 @@ Provide confidence that business rules, scheduling constraints, and security-sen
 - Phase 4 EDT regression: real Swing module/`MainShellFrame` construction on EDT; offline JDBC doubles return empty result sets so constructor `AsyncUi` reloads take the empty success path (incomplete null-`PreparedStatement` doubles previously caused WARN noise — harness issue, not production)
 - Phase 4 live: `Phase4AcademicCrudIT` via `SharedRollbackConnectionProvider` — outer rollback-only TX; each TM unit isolated with JDBC savepoints (`setSavepoint` / `releaseSavepoint` on logical commit / `rollback(savepoint)` on logical failure). Proxy never physically commits or enables auto-commit mid-test. `@AfterEach` full rollback + `RELEASE_ALL_LOCKS`. Preserves 688.
 - Phase 4 closure evidence (operator, 2026-12-03): two consecutive `mvn -Pdb-it clean verify` → Surefire **135** + Failsafe **35** = **170/170**; smoke `phase3-admin` **688/688** ×2; manual GUI checklist complete
+- Phase 5 offline (2026-12-03 audit): Surefire **174/174** (`mvn clean verify`) covering constraints, greedy/BT, validator, quality presentation, term policy, fingerprint, reference-equivalent 63-period offline solve + witness validation; Failsafe adds `Phase5SchedulingIT` under `-Pdb-it` — live execution pending credentials
+- Phase 5 scenarios catalog: `docs/SCHEDULING_TEST_SCENARIOS.md`
 - Managed dataset mode: `-Dsmartslot.it.dataset=managed` **and** `-Dsmartslot.it.dataset.confirm=I_CONFIRM_MANAGED_DATASET` (never auto-selected)
 - Application advisory locks: `smartslot.term.active`, `smartslot.timeslot.weekday.{n}` (app writes only; not a substitute for DB constraints / ADR-025)
 

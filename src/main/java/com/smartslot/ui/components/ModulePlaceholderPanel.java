@@ -7,7 +7,6 @@ import javax.swing.JPanel;
 import javax.swing.border.EmptyBorder;
 import java.awt.BorderLayout;
 import java.awt.Font;
-import java.awt.GridLayout;
 
 /**
  * Placeholder for modules not yet implemented. EDT only.
@@ -18,7 +17,7 @@ public final class ModulePlaceholderPanel extends JPanel {
       String moduleName, String description, String plannedPhase, Runnable backToDashboard) {
     super(new BorderLayout());
     setOpaque(false);
-    setBorder(new EmptyBorder(24, 24, 24, 24));
+    setBorder(new EmptyBorder(16, 16, 16, 16));
 
     SectionHeader header = new SectionHeader(moduleName, description);
 
@@ -29,12 +28,19 @@ public final class ModulePlaceholderPanel extends JPanel {
     SecondaryButton back = new SecondaryButton("Back to Dashboard");
     back.addActionListener(e -> backToDashboard.run());
 
-    JPanel stack = new JPanel(new GridLayout(3, 1, 0, 12));
-    stack.setOpaque(false);
-    stack.add(header);
-    stack.add(phase);
-    stack.add(back);
+    JPanel card = new JPanel(new BorderLayout(0, 12));
+    card.setOpaque(true);
+    card.setBackground(UiTheme.CARD_BG);
+    card.setBorder(javax.swing.BorderFactory.createCompoundBorder(
+        javax.swing.BorderFactory.createLineBorder(UiTheme.BORDER),
+        new EmptyBorder(16, 16, 16, 16)));
+    card.add(header, BorderLayout.NORTH);
+    JPanel south = new JPanel(new BorderLayout(0, 12));
+    south.setOpaque(false);
+    south.add(phase, BorderLayout.NORTH);
+    south.add(back, BorderLayout.WEST);
+    card.add(south, BorderLayout.SOUTH);
 
-    add(stack, BorderLayout.NORTH);
+    add(card, BorderLayout.NORTH);
   }
 }

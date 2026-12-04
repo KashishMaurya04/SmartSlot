@@ -28,6 +28,14 @@ Tagline: **Plan smarter. Resolve conflicts. Schedule with confidence.**
 - Footer shows friendly “Connected” / “Unavailable”; connection detail stays in tooltip.
 - Window sizing fits 1366×768 without oversized minimums; scroll when needed.
 
+## Content-adaptive layout (Phase 5, 2026-12-04)
+
+- Workspace uses `VisibleCardPanel` so preferred height follows the visible module only (not max of all cards).
+- Management lists use `AdaptiveTableSupport`: height tracks visible rows up to a viewport-aware cap; actions sit immediately under the table; unused space is workspace background outside the white card.
+- Conflict Analysis uses `AdaptiveTextSupport` for wrapped text height.
+- Availability matrices and timetable grids keep specialised scrolling — not management-table compaction.
+- Details: `docs/PHASE_5_DYNAMIC_LAYOUT_REMEDIATION_REPORT.md`.
+
 ## Screens
 
 - Login, authenticated shell, dashboard, Phase 4/5 module placeholders.

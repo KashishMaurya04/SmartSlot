@@ -6,7 +6,11 @@ import com.smartslot.ui.components.ConfirmationDialog;
 import com.smartslot.ui.components.ModulePlaceholderPanel;
 import com.smartslot.ui.components.SidebarItem;
 import com.smartslot.ui.components.StatusIndicator;
+import com.smartslot.ui.scheduling.ConflictAnalysisPanel;
+import com.smartslot.ui.support.NestedScrollSupport;
 import com.smartslot.ui.support.UnsavedChangesGuard;
+import com.smartslot.ui.support.ViewportWidthPanel;
+import com.smartslot.ui.support.VisibleCardPanel;
 import com.smartslot.ui.theme.UiTheme;
 
 import javax.swing.BorderFactory;
@@ -18,7 +22,6 @@ import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 import javax.swing.border.EmptyBorder;
 import java.awt.BorderLayout;
-import java.awt.CardLayout;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Toolkit;
@@ -55,8 +58,7 @@ public final class MainShellFrame extends JFrame {
   public static final String MODULE_LOGOUT = "logout";
 
   private final ApplicationHeader header;
-  private final CardLayout workspaceLayout;
-  private final JPanel workspace;
+  private final VisibleCardPanel workspace;
   private final Map<String, JPanel> workspaceCards = new LinkedHashMap<>();
   private final List<SidebarItem> navItems = new ArrayList<>();
   private final StatusIndicator dbStatus;
@@ -69,6 +71,9 @@ public final class MainShellFrame extends JFrame {
   private Supplier<JPanel> dashboardSupplier;
   private DashboardHost dashboardHost;
   private String currentModuleKey = MODULE_DASHBOARD;
+  /** Primary workspace scroll — module entry resets this, not nested data scrolls alone. */
+  private JScrollPane workspaceScroll;
+  private int workspaceScrollResetCountForTest;
 
   public MainShellFrame(
       String displayName,
@@ -107,9 +112,9 @@ public final class MainShellFrame extends JFrame {
     constrainSize(1366, 850);
     setLocationRelativeTo(null);
 
-    workspaceLayout = new CardLayout();
-    workspace = new JPanel(workspaceLayout);
+    workspace = new VisibleCardPanel();
     workspace.setBackground(UiTheme.WORKSPACE_BG);
+    workspace.setOpaque(true);
     workspace.setBorder(new EmptyBorder(0, 0, 0, 0));
 
     header =
@@ -133,7 +138,7 @@ public final class MainShellFrame extends JFrame {
 
     JPanel sidebar = buildSidebar();
     registerWorkspaceCards();
-    workspaceLayout.show(workspace, MODULE_DASHBOARD);
+    workspace.showCard(MODULE_DASHBOARD);
     selectNavItem(MODULE_DASHBOARD);
 
     setContentPane(buildRoot(sidebar));
@@ -162,14 +167,16 @@ public final class MainShellFrame extends JFrame {
   }
 
   private JScrollPane wrapWorkspace(JPanel workspacePanel) {
-    JPanel pad = new JPanel(new BorderLayout());
-    pad.setOpaque(false);
+    ViewportWidthPanel pad = new ViewportWidthPanel();
     pad.setBorder(new EmptyBorder(0, 0, 0, 0));
     pad.add(workspacePanel, BorderLayout.CENTER);
-    return new JScrollPane(
+    workspaceScroll = new JScrollPane(
         pad,
         JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
         JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+    workspaceScroll.putClientProperty("smartslot.primaryWorkspaceScroll", Boolean.TRUE);
+    NestedScrollSupport.configurePrimary(workspaceScroll);
+    return workspaceScroll;
   }
 
   private JPanel buildStatusBar() {
@@ -309,12 +316,10 @@ public final class MainShellFrame extends JFrame {
     putPhase4OrPlaceholder(MODULE_AVAILABILITY, "Availability", "Faculty availability windows.");
     putPhase4OrPlaceholder(
         MODULE_TEACHING_REQ, "Teaching Requirements", "Periods required per batch/subject.");
-    workspaceCards.put(
-        MODULE_TIMETABLES,
-        placeholder("Timetables", "Generate and publish timetables.", "Phase 5"));
-    workspaceCards.put(
-        MODULE_CONFLICTS,
-        placeholder("Conflict Analysis", "Explain conflicts and ranked repairs.", "Phase 5"));
+    putPhase4OrPlaceholder(
+        MODULE_TIMETABLES, "Timetables", "Generate and publish timetables.");
+    putPhase4OrPlaceholder(
+        MODULE_CONFLICTS, "Conflict Analysis", "Explain conflicts and ranked repairs.");
     workspaceCards.put(
         MODULE_LEAVES, placeholder("Leaves", "Faculty leave requests.", "Phase 5/6"));
     workspaceCards.put(
@@ -324,7 +329,7 @@ public final class MainShellFrame extends JFrame {
         MODULE_REPORTS, placeholder("Reports", "Printable and export views.", "Phase 6"));
 
     for (Map.Entry<String, JPanel> e : workspaceCards.entrySet()) {
-      workspace.add(e.getValue(), e.getKey());
+      workspace.addCard(e.getValue(), e.getKey());
     }
   }
 
@@ -348,9 +353,39 @@ public final class MainShellFrame extends JFrame {
       return;
     }
     currentModuleKey = resolved;
-    workspaceLayout.show(workspace, resolved);
+    workspace.showCard(resolved);
     selectNavItem(resolved);
     setStatus("Viewing: " + resolved.replace('_', ' '));
+    resetModuleScroll(resolved);
+    JPanel shown = workspaceCards.get(resolved);
+    if (shown instanceof ConflictAnalysisPanel conflicts) {
+      conflicts.refresh();
+    }
+  }
+
+  private void resetModuleScroll(String moduleKey) {
+    workspaceScrollResetCountForTest++;
+    // Reset the shell viewport so module headings are not left clipped above the fold.
+    if (workspaceScroll != null) {
+      workspaceScroll.getVerticalScrollBar().setValue(0);
+      workspaceScroll.getHorizontalScrollBar().setValue(0);
+    }
+    JPanel panel = workspaceCards.get(moduleKey);
+    if (panel instanceof ModuleViewportAware aware) {
+      aware.onModuleShown();
+    }
+  }
+
+  int workspaceScrollResetCountForTest() {
+    return workspaceScrollResetCountForTest;
+  }
+
+  int workspaceScrollValueForTest() {
+    return workspaceScroll == null ? -1 : workspaceScroll.getVerticalScrollBar().getValue();
+  }
+
+  void showModuleForTest(String key) {
+    showModule(key);
   }
 
   private boolean confirmLeaveCurrentModule() {

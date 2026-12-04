@@ -6,15 +6,20 @@ import com.smartslot.ui.components.SectionHeader;
 import com.smartslot.ui.components.StatusIndicator;
 import com.smartslot.ui.theme.UiTheme;
 
+import com.smartslot.ui.support.AdaptiveTableSupport;
+import com.smartslot.ui.support.NestedScrollSupport;
+
 import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
-import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -73,7 +78,7 @@ public final class DashboardPanel extends JPanel {
     demandTable.setFont(UiTheme.font(12, Font.PLAIN));
     demandTable.setRowHeight(22);
     demandTable.getTableHeader().setFont(UiTheme.font(11, Font.BOLD));
-    demandTable.setFillsViewportHeight(true);
+    demandTable.setFillsViewportHeight(false);
 
     kpiGrid = new JPanel(new GridLayout(2, 4, 8, 8));
     kpiGrid.setOpaque(false);
@@ -83,8 +88,19 @@ public final class DashboardPanel extends JPanel {
       kpiGrid.add(card);
     }
 
-    add(buildHeader(), BorderLayout.NORTH);
-    add(buildBody(), BorderLayout.CENTER);
+    JPanel stack = new JPanel();
+    stack.setOpaque(false);
+    stack.setLayout(new BoxLayout(stack, BoxLayout.Y_AXIS));
+    JPanel header = buildHeader();
+    header.setAlignmentX(Component.LEFT_ALIGNMENT);
+    header.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
+    stack.add(header);
+    stack.add(Box.createVerticalStrut(10));
+    JPanel body = buildBody();
+    body.setAlignmentX(Component.LEFT_ALIGNMENT);
+    body.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
+    stack.add(body);
+    add(stack, BorderLayout.NORTH);
   }
 
   private JPanel buildHeader() {
@@ -111,9 +127,14 @@ public final class DashboardPanel extends JPanel {
   }
 
   private JPanel buildBody() {
-    JPanel body = new JPanel(new BorderLayout(0, 10));
+    JPanel body = new JPanel();
     body.setOpaque(false);
-    body.add(kpiGrid, BorderLayout.NORTH);
+    body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
+
+    kpiGrid.setAlignmentX(Component.LEFT_ALIGNMENT);
+    kpiGrid.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
+    body.add(kpiGrid);
+    body.add(Box.createVerticalStrut(10));
 
     JPanel demand = new JPanel(new BorderLayout(12, 0));
     demand.setOpaque(true);
@@ -122,6 +143,8 @@ public final class DashboardPanel extends JPanel {
         BorderFactory.createCompoundBorder(
             BorderFactory.createLineBorder(UiTheme.BORDER),
             new EmptyBorder(10, 12, 10, 12)));
+    demand.setAlignmentX(Component.LEFT_ALIGNMENT);
+    demand.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
 
     JLabel demandTitle = new JLabel("Weekly teaching demand");
     demandTitle.setFont(UiTheme.font(13, Font.BOLD));
@@ -136,19 +159,20 @@ public final class DashboardPanel extends JPanel {
     chartTable.setOpaque(false);
     barChart.setPreferredSize(new Dimension(320, 160));
     JScrollPane tableScroll = new JScrollPane(demandTable);
-    tableScroll.setPreferredSize(new Dimension(280, 160));
+    NestedScrollSupport.installBoundaryPassthrough(tableScroll);
+    AdaptiveTableSupport.apply(demandTable, tableScroll, 8,
+        () -> AdaptiveTableSupport.maxVisibleRowsFor(tableScroll, demandTable, 8));
     chartTable.add(barChart);
     chartTable.add(tableScroll);
 
     demand.add(demandHeader, BorderLayout.NORTH);
     demand.add(chartTable, BorderLayout.CENTER);
 
-    JPanel south = new JPanel(new BorderLayout(0, 8));
-    south.setOpaque(false);
-    south.add(demand, BorderLayout.CENTER);
-    south.add(buildQuickActions(), BorderLayout.SOUTH);
-
-    body.add(south, BorderLayout.CENTER);
+    body.add(demand);
+    body.add(Box.createVerticalStrut(8));
+    JPanel actions = buildQuickActions();
+    actions.setAlignmentX(Component.LEFT_ALIGNMENT);
+    body.add(actions);
     return body;
   }
 
@@ -209,6 +233,7 @@ public final class DashboardPanel extends JPanel {
     }
     demandTotalLabel.setText("Total weekly periods: " + total);
     barChart.setData(rows, maxPeriods, total);
+    revalidate();
   }
 
   /**

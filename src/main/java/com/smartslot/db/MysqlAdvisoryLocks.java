@@ -29,6 +29,11 @@ public final class MysqlAdvisoryLocks {
         return "smartslot.timeslot.weekday." + weekday;
     }
 
+    /** Serializes draft version allocation for one academic term within application paths. */
+    public static String timetableVersion(long academicTermId) {
+        return "smartslot.timetable.version." + academicTermId;
+    }
+
     /**
      * Acquire a lock for the remainder of the current connection/transaction.
      * Do not release before the surrounding TransactionManager commits or rolls back.

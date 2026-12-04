@@ -175,6 +175,8 @@ public final class DesktopApplicationController {
             stage = "academic-modules";
             Map<String, JPanel> academicModules = AcademicModuleFactory.createAll(
                     context.getAcademicServices(),
+                    context.getTimetableSchedulingService(),
+                    context.getClock(),
                     () -> refreshDashboard(generation));
 
             stage = "main-shell-frame";

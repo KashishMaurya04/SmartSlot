@@ -414,7 +414,7 @@ class ConstraintIntegrationIT {
 
             assertTrue(archivedId > 0);
         });
-        IntegrationDbSupport.assertSafeDatabase(factory);
+        IntegrationDbSupport.assertBaselineUnchanged(factory);
     }
 
     @Test

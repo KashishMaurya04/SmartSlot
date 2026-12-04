@@ -17,6 +17,11 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Transaction manager live checks. The multi-insert success path uses a rare committed
+ * fixture with targeted cleanup of test-owned department codes only (never broad deletes,
+ * never touches timetables 184/185). Cleanup runs in {@code finally}.
+ */
 class TransactionManagerIT {
 
     private static PersistenceFactory factory;
@@ -31,31 +36,25 @@ class TransactionManagerIT {
     void successfulMultiDaoWork_commitsThenCleanupDeletesOnlyTestRows() {
         String codeA = "TA" + IntegrationDbSupport.uniqueToken().substring(0, 6);
         String codeB = "TB" + IntegrationDbSupport.uniqueToken().substring(0, 6);
-
-        // Rare committed fixture path with targeted cleanup (no broad deletes).
-        long idA = factory.getTransactionManager().executeInTransaction(connection -> {
-            JdbcDepartmentDao dao = new JdbcDepartmentDao();
-            Department a = dept(codeA, "Txn A");
-            Department b = dept(codeB, "Txn B");
-            long first = dao.insert(connection, a);
-            dao.insert(connection, b);
-            return first;
-        });
-
-        factory.getTransactionManager().executeInTransaction(connection -> {
-            JdbcDepartmentDao dao = new JdbcDepartmentDao();
-            assertTrue(dao.findByCode(connection, codeA).isPresent());
-            assertTrue(dao.findByCode(connection, codeB).isPresent());
-            try (var ps = connection.prepareStatement("DELETE FROM departments WHERE code IN (?, ?)")) {
-                ps.setString(1, codeA);
-                ps.setString(2, codeB);
-                assertEquals(2, ps.executeUpdate());
-            }
-            return null;
-        });
-
-        assertTrue(idA > 0);
-        IntegrationDbSupport.assertSafeDatabase(factory);
+        long idA = 0L;
+        try {
+            idA = factory.getTransactionManager().executeInTransaction(connection -> {
+                JdbcDepartmentDao dao = new JdbcDepartmentDao();
+                long first = dao.insert(connection, dept(codeA, "Txn A"));
+                dao.insert(connection, dept(codeB, "Txn B"));
+                return first;
+            });
+            factory.getTransactionManager().executeInTransaction(connection -> {
+                JdbcDepartmentDao dao = new JdbcDepartmentDao();
+                assertTrue(dao.findByCode(connection, codeA).isPresent());
+                assertTrue(dao.findByCode(connection, codeB).isPresent());
+                return null;
+            });
+            assertTrue(idA > 0);
+        } finally {
+            deleteTestDepartments(codeA, codeB);
+        }
+        IntegrationDbSupport.assertBaselineUnchanged(factory);
     }
 
     @Test
@@ -68,7 +67,6 @@ class TransactionManagerIT {
                     seen.set(connection);
                     JdbcDepartmentDao dao = new JdbcDepartmentDao();
                     dao.insert(connection, dept(code, "Should Roll Back"));
-                    // Duplicate MCA forces integrity failure after prior insert.
                     dao.insert(connection, dept("MCA", "Dup"));
                     return null;
                 }));
@@ -81,7 +79,7 @@ class TransactionManagerIT {
             assertTrue(new JdbcDepartmentDao().findByCode(connection, code).isEmpty());
             return null;
         });
-        IntegrationDbSupport.assertSafeDatabase(factory);
+        IntegrationDbSupport.assertBaselineUnchanged(factory);
     }
 
     @Test
@@ -96,6 +94,18 @@ class TransactionManagerIT {
         assertTrue(ref.get().isClosed());
         closedAfter.set(ref.get().isClosed());
         assertTrue(closedAfter.get());
+        IntegrationDbSupport.assertBaselineUnchanged(factory);
+    }
+
+    private static void deleteTestDepartments(String codeA, String codeB) {
+        factory.getTransactionManager().executeInTransaction(connection -> {
+            try (var ps = connection.prepareStatement("DELETE FROM departments WHERE code IN (?, ?)")) {
+                ps.setString(1, codeA);
+                ps.setString(2, codeB);
+                ps.executeUpdate();
+            }
+            return null;
+        });
     }
 
     private static Department dept(String code, String name) {

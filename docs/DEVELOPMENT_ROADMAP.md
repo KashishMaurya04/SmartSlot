@@ -12,9 +12,9 @@ Individual MCA project, ~4 weeks. Prioritize P0, then P1, then optional P2.
 | 1 | Docs, Maven, rules, foundation UI | Completed |
 | 2 | Database engineering & JDBC | **Formally closed 2026-12-01** (63/63 live tests; baseline 687) |
 | 3 | Auth UI / dashboard / theme | **Formally closed 2026-12-02** (121/121 live tests ×2; baseline 688; shell UI accepted) |
-| 4 | Academic management modules | **Formally accepted 2026-12-03** (170/170 ×2; smoke 688; GUI checklist); Git commit pending authorization |
-| 5 | Greedy scheduling + persistence + views | Pending — handover ready (`PHASE_5_HANDOVER.md`); do not start until authorized |
-| 6 | Advanced intelligence (backtracking, explain, repair, quality, substitutes) | Pending |
+| 4 | Academic management modules | **Formally accepted** — commit `43a9cbc` |
+| 5 | Scheduling engine + UI + draft persistence | **Officially closed 2026-12-04** — operator live **257/257** on **883**; final offline **227/227**; layout GUI accepted; commit `feat: implement explainable timetable scheduling engine and algorithm comparison` |
+| 6 | Activation, substitutes, ranked repair, parallel compare, SA | Pending — do not start until authorized; see `PHASE_6_HANDOVER.md` |
 | 7 | Testing & optimization | Pending |
 | 8 | Academic submission pack | Pending |
 
