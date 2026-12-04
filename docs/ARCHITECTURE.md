@@ -95,7 +95,7 @@ flowchart TD
 
 ### Database Interaction
 
-- `AppConfig` loads `SMARTSLOT_DB_*`; startup does not require a password.
+- `AppConfigResolver` loads explicit `SMARTSLOT_DB_*` or per-user DPAPI local store (`%LOCALAPPDATA%\SmartSlot`); incomplete explicit env does not fall back.
 - `JdbcDataSourceFactory` builds a non-pooled `MysqlDataSource` only after `requireCompleteDatabaseConfig()`.
 - `DataSourceConnectionProvider` opens connections on demand (no shared mutable `Connection`).
 - DAOs are Connection-first: they never commit, roll back, or close a caller-owned connection.
@@ -170,5 +170,6 @@ See `DECISION_LOG.md` (ADR-001…ADR-026).
 - Availability editor preserves missing-row = unavailable; Save uses targeted insert/update
 - Workspace open requires successful module construction; `AvailabilityManagementPanel` initializes `GridBlueprint` before `JTable`
 - Phase 5 scheduling engine + Timetables/Conflicts UI implemented; design: `docs/SCHEDULING_ENGINE_DESIGN.md`
-- Phase 6 deferred features: `docs/PHASE_6_HANDOVER.md`
+- Phase 6 (2026-12-04): `scheduler.repair` (diagnosis + ranked repair), `scheduler.optimize`, `scheduler.parallel`; `FacultyLeaveService` + `SubstitutionService` on existing DAOs; Conflict / Leave / Substitution UI — see `docs/PHASE_6_IMPLEMENTATION_REPORT.md`
+- Phase 7: activation, persistent repairs, reports — `docs/PHASE_7_HANDOVER.md`
 - ADR-025 / advisory-lock concurrency limitations unchanged

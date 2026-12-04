@@ -8,19 +8,26 @@
 
 ## Credential Management
 
-- DB credentials via environment variables:
+- Desktop persistence (preferred for operator demos):
+  - Non-secret settings: `%LOCALAPPDATA%\SmartSlot\database-settings.json`
+  - Password: Windows DPAPI blob under `%LOCALAPPDATA%\SmartSlot\secrets\` (never plaintext JSON)
+  - Save is disabled when DPAPI/secure store is unavailable
+- Environment variables remain supported for development and live IT:
   - `SMARTSLOT_DB_URL`
   - `SMARTSLOT_DB_USER`
   - `SMARTSLOT_DB_PASSWORD`
+- Precedence: if any `SMARTSLOT_DB_*` variable is present → environment only (no silent local fallback when incomplete)
 - `.env.example` contains placeholders only
-- Real `.env` / secret files are Gitignored
-- Java does not auto-load `.env` unless an explicit loader is added
-- Configure the password in the user/system environment or a local secret store; never paste it into chat or Cursor prompts
+- Real `.env` / secret files / `*.dpapi` are Gitignored
+- Java does not auto-load `.env`
+- Never paste passwords into chat or Cursor prompts
+- Never implement custom encryption with a hardcoded key
 - `AppConfig` preserves database passwords exactly as supplied, including legitimate leading/trailing whitespace
 - `AppConfig.requireCompleteDatabaseConfig()` rejects blank password, non-`smartslot_db` URLs, `useSSL=false`, and `allowPublicKeyRetrieval=true`
-- JDBC smoke probe prints sanitized SQLState/vendorCode/category diagnostics; never credentials or credential length
+- JDBC diagnostics print sanitized SQLState/vendorCode/category; never credentials or credential length
 - Live IT profile (`-Pdb-it`) verifies runtime grants are DML-only on `smartslot_db` via `SHOW GRANTS`
 - `UserAccount.toString()` must omit password hashes
+- Guides: `docs/SMARTSLOT_STARTUP_AND_CONFIGURATION_GUIDE.md`, `docs/SMARTSLOT_DATABASE_STARTUP_REMEDIATION_REPORT.md`
 
 ## SQL Injection Prevention
 

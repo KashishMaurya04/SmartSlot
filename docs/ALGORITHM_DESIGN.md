@@ -154,18 +154,21 @@ Edge cases: empty timetable → completion 0; no prefs defined → redistribute 
 
 Invalid (hard-violating) timetables are rejected before soft ranking in acceptance flows.
 
-## Substitute Faculty Ranking (P1)
+## Substitute Faculty Ranking (Phase 6B — implemented)
 
-Score candidates by qualification match, availability, no conflict, not on leave, workload headroom, department compatibility. Exclude unqualified/unavailable from “valid” list.
+`SubstituteCandidateFinder` hard-filters then ranks eligible faculty: same department preference, lower projected weekly load, higher remaining capacity, fewer subs on date, faculty code tie-break. See `docs/SUBSTITUTE_RANKING_MODEL.md`.
 
-## Parallel Execution (P1)
+## Ranked repair (Phase 6A — implemented)
 
-`ExecutorService` runs solvers on immutable snapshots. Aggregate:
+`RankedRepairEngine` bounded search over `RepairType` operations; lexicographic ranking documented in `docs/REPAIR_RANKING_MODEL.md`.
 
-1. Hard-feasible complete solutions first
-2. Then higher completeness
-3. Then higher soft quality
-4. Then lower runtime as tie-breaker
+## Quality-aware construction & local search (Phase 6C — implemented)
+
+Optional `qualityAwareCandidateOrdering` (default false). Post-solve `LocalSearchOptimizer` on complete valid schedules only. See `docs/SCHEDULING_OPTIMIZATION_DESIGN.md`.
+
+## Parallel Execution (Phase 6C — implemented)
+
+`ParallelAlgorithmComparator`: fixed 2-thread pool, greedy vs backtracking on immutable snapshots; side-by-side metrics (not merged ranking). See `docs/PARALLEL_SCHEDULING_DESIGN.md`.
 
 ## Complexity Notes
 

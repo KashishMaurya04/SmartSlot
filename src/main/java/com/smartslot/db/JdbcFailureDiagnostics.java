@@ -89,11 +89,15 @@ public final class JdbcFailureDiagnostics {
         if ("08S01".equals(sqlState) || Integer.valueOf(0).equals(vendorCode) && lower.contains("communications link failure")
                 || lower.contains("connection refused")
                 || lower.contains("connect timed out")
+                || lower.contains("timed out")
+                || lower.contains("timeout")
                 || lower.contains("network")) {
             return Category.NETWORK_CONNECTION_FAILURE;
         }
-        if (Integer.valueOf(1044).equals(vendorCode) || Integer.valueOf(1049).equals(vendorCode)
-                || lower.contains("unknown database")
+        if (Integer.valueOf(1049).equals(vendorCode) || lower.contains("unknown database")) {
+            return Category.DATABASE_ACCESS_FAILURE;
+        }
+        if (Integer.valueOf(1044).equals(vendorCode)
                 || lower.contains("access denied for user") && lower.contains("to database")) {
             return Category.DATABASE_ACCESS_FAILURE;
         }

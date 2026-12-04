@@ -320,11 +320,10 @@ public final class MainShellFrame extends JFrame {
         MODULE_TIMETABLES, "Timetables", "Generate and publish timetables.");
     putPhase4OrPlaceholder(
         MODULE_CONFLICTS, "Conflict Analysis", "Explain conflicts and ranked repairs.");
-    workspaceCards.put(
-        MODULE_LEAVES, placeholder("Leaves", "Faculty leave requests.", "Phase 5/6"));
-    workspaceCards.put(
-        MODULE_SUBSTITUTIONS,
-        placeholder("Substitutions", "Substitution planning and tracking.", "Phase 5/6"));
+    putPhase4OrPlaceholder(
+        MODULE_LEAVES, "Leaves", "Faculty leave requests and impact preview.");
+    putPhase4OrPlaceholder(
+        MODULE_SUBSTITUTIONS, "Substitutions", "Substitution planning and tracking.");
     workspaceCards.put(
         MODULE_REPORTS, placeholder("Reports", "Printable and export views.", "Phase 6"));
 

@@ -90,17 +90,25 @@ public final class IntegrationDbSupport {
             throw new IllegalStateException(
                     "Integration tests require -Pdb-it (system property smartslot.db.it=true).");
         }
-        AppConfig config = AppConfig.fromEnvironment();
+        // Same precedence as desktop: explicit SMARTSLOT_DB_* else local DPAPI store.
+        // Incomplete explicit env does not fall back to local store.
+        AppConfig config = resolveLiveItConfig();
         if (!config.isDatabaseConfigComplete()) {
             throw new ConfigurationException(
-                    "db-it profile requires SMARTSLOT_DB_PASSWORD (and related env). "
+                    "db-it profile requires complete database configuration "
+                            + "(SMARTSLOT_DB_* environment variables or saved DPAPI local settings). "
                             + "Missing credentials must fail the build; do not paste passwords into chat.");
         }
     }
 
     public static PersistenceFactory factory() {
         requireLiveItMode();
-        return new PersistenceFactory(AppConfig.fromEnvironment());
+        return new PersistenceFactory(resolveLiveItConfig());
+    }
+
+    /** Resolves JDBC config for Failsafe without printing or logging secrets. */
+    public static AppConfig resolveLiveItConfig() {
+        return com.smartslot.config.AppConfigResolver.createDefault().resolve().config();
     }
 
     /**

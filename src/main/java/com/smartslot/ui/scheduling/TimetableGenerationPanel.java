@@ -11,6 +11,7 @@ import com.smartslot.scheduler.model.SchedulingConfiguration;
 import com.smartslot.scheduler.model.SchedulingProblem;
 import com.smartslot.scheduler.model.SchedulingPurpose;
 import com.smartslot.scheduler.model.SchedulingResult;
+import com.smartslot.scheduler.optimize.LocalSearchOptimizer;
 import com.smartslot.service.TimetableSchedulingService;
 import com.smartslot.service.support.ScheduleContentFingerprint;
 import com.smartslot.service.support.TermEditPolicy;
@@ -99,10 +100,14 @@ public final class TimetableGenerationPanel extends JPanel implements com.smarts
     private final SecondaryButton compareButton = new SecondaryButton("Compare Algorithms");
     private final SecondaryButton cancelButton = new SecondaryButton("Cancel");
     private final SecondaryButton saveButton = new SecondaryButton("Save Draft");
+    private final SecondaryButton optimizeButton = new SecondaryButton("Optimize selected");
     private final SecondaryButton refreshTerms = new SecondaryButton("Refresh terms");
+    private final JCheckBox parallelCompare = new JCheckBox("Parallel comparison");
+    private final JCheckBox qualityAwareOrdering = new JCheckBox("Quality-aware candidate ordering");
     private final JRadioButton selectGreedy = new JRadioButton("Use Greedy result");
     private final JRadioButton selectBacktracking = new JRadioButton("Use Backtracking result");
     private final ButtonGroup selectionGroup = new ButtonGroup();
+    private final AtomicReference<SchedulingResult> preOptimizeResult = new AtomicReference<>();
 
     private final JComboBox<TermItem> savedTermCombo = new JComboBox<>();
     private final DefaultTableModel savedModel = new DefaultTableModel(
@@ -174,6 +179,8 @@ public final class TimetableGenerationPanel extends JPanel implements com.smarts
         saveButton.setEnabled(false);
         generateButton.addActionListener(e -> runSolve(false));
         compareButton.addActionListener(e -> runSolve(true));
+        optimizeButton.addActionListener(e -> runOptimize());
+        optimizeButton.setEnabled(false);
         cancelButton.addActionListener(e -> {
             CancellationToken token = activeToken.get();
             if (token != null) {
@@ -446,15 +453,29 @@ public final class TimetableGenerationPanel extends JPanel implements com.smarts
         actions.add(refreshTerms);
         actions.add(generateButton);
         actions.add(compareButton);
+        actions.add(optimizeButton);
         actions.add(cancelButton);
         actions.add(saveButton);
+
+        parallelCompare.setOpaque(false);
+        qualityAwareOrdering.setOpaque(false);
+        qualityAwareOrdering.setToolTipText(
+                "Optional soft preference among hard-feasible candidates. Baseline ordering remains available when unchecked.");
+        parallelCompare.setToolTipText(
+                "Run Greedy and Backtracking concurrently. Wall-clock may or may not be faster than sequential.");
+        JPanel options = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        options.setOpaque(false);
+        options.add(parallelCompare);
+        options.add(qualityAwareOrdering);
 
         gc.gridy = 2;
         gc.gridx = 0;
         gc.gridwidth = 4;
         gc.weightx = 1;
         form.add(actions, gc);
-        form.setMinimumSize(new Dimension(480, 120));
+        gc.gridy = 3;
+        form.add(options, gc);
+        form.setMinimumSize(new Dimension(480, 140));
         return form;
     }
 
@@ -640,7 +661,13 @@ public final class TimetableGenerationPanel extends JPanel implements com.smarts
         long greedyMs = seconds * 1_000L;
         long backtrackingMs = Math.max(30_000L, greedyMs * 3L);
         SchedulingConfiguration config = new SchedulingConfiguration(
-                greedyMs, backtrackingMs, token, SchedulingConfiguration.QualityWeights.defaults());
+                greedyMs,
+                backtrackingMs,
+                token,
+                SchedulingConfiguration.QualityWeights.defaults(),
+                true,
+                qualityAwareOrdering.isSelected());
+        boolean parallel = compare && parallelCompare.isSelected();
         setRunning(true);
         resultArea.setText(SchedulingResultFormatter.runningStateMessage());
         AsyncUi.run(
@@ -654,7 +681,9 @@ public final class TimetableGenerationPanel extends JPanel implements com.smarts
                         return new Object[] {prep, cancelled, false, TimetableSchedulingService.AlgorithmChoice.GREEDY, epoch};
                     }
                     if (compare) {
-                        var cmp = schedulingService.compare(prep, config);
+                        var cmp = parallel
+                                ? schedulingService.compareParallel(prep, config)
+                                : schedulingService.compare(prep, config);
                         return new Object[] {prep, cmp, true, null, epoch};
                     }
                     TimetableSchedulingService.AlgorithmChoice choice =
@@ -722,6 +751,7 @@ public final class TimetableGenerationPanel extends JPanel implements com.smarts
         if (result == null) {
             return;
         }
+        preOptimizeResult.set(null);
         selectedAlgorithm.set(choice);
         selectedResult.set(result);
         selectedContentFingerprint.set(ScheduleContentFingerprint.fromAssignments(result.assignments()));
@@ -741,6 +771,80 @@ public final class TimetableGenerationPanel extends JPanel implements com.smarts
         }
         gridPanel.showResult(prep, result);
         updateSaveEnabled();
+    }
+
+    private void runOptimize() {
+        TimetableSchedulingService.PreparedRun prep = prepared.get();
+        SchedulingResult baseline = selectedResult.get();
+        if (prep == null || baseline == null || !baseline.isCompleteAndValid()) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Optimization requires an explicitly selected complete valid schedule.",
+                    "Timetables",
+                    JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        CancellationToken token = new CancellationToken();
+        activeToken.set(token);
+        long epoch = generationEpoch.incrementAndGet();
+        SchedulingConfiguration config = new SchedulingConfiguration(
+                5_000L,
+                5_000L,
+                token,
+                SchedulingConfiguration.QualityWeights.defaults(),
+                true,
+                qualityAwareOrdering.isSelected());
+        LocalSearchOptimizer.OptimizationBudget budget =
+                new LocalSearchOptimizer.OptimizationBudget(30, 300, 8_000L, token);
+        setRunning(true);
+        resultArea.setText("Optimizing selected schedule (bounded local search)...");
+        AsyncUi.run(
+                academicServices.sessionManager(),
+                solveBusy,
+                () -> schedulingService.optimizeSelected(prep, baseline, config, budget),
+                report -> {
+                    if (epoch != generationEpoch.get()) {
+                        return;
+                    }
+                    preOptimizeResult.set(baseline);
+                    selectedResult.set(report.optimized());
+                    selectedContentFingerprint.set(
+                            ScheduleContentFingerprint.fromAssignments(report.optimized().assignments()));
+                    TimetableSchedulingService.AlgorithmChoice choice = selectedAlgorithm.get();
+                    if (choice == TimetableSchedulingService.AlgorithmChoice.GREEDY) {
+                        greedyResult.set(report.optimized());
+                    } else if (choice == TimetableSchedulingService.AlgorithmChoice.BACKTRACKING) {
+                        backtrackingResult.set(report.optimized());
+                    }
+                    StringBuilder sb = new StringBuilder();
+                    sb.append("=== LOCAL SEARCH OPTIMIZATION ===\n");
+                    sb.append("Improved: ").append(report.improved()).append('\n');
+                    sb.append("Quality ").append(String.format("%.2f", report.qualityBefore()))
+                            .append(" → ").append(String.format("%.2f", report.qualityAfter()))
+                            .append(" (Δ ").append(String.format("%.2f", report.qualityDelta())).append(")\n");
+                    sb.append("Iterations: ").append(report.iterations())
+                            .append(" · Evaluations: ").append(report.evaluations())
+                            .append(" · Accepted: ").append(report.acceptedImprovements()).append('\n');
+                    sb.append("Runtime: ").append(report.durationMs()).append(" ms\n");
+                    sb.append("Termination: ").append(report.terminationReason()).append('\n');
+                    if (report.bestSoFarAfterLimit()) {
+                        sb.append("Result is best-so-far after a search limit — not claimed globally optimal.\n");
+                    }
+                    sb.append('\n').append(SchedulingResultFormatter.formatResult(
+                            report.optimized(), prep, "Optimized"));
+                    resultArea.setText(sb.toString());
+                    gridPanel.showResult(prep, report.optimized());
+                    selectionLabel.setText("Selected result: optimized (from "
+                            + (choice == null ? "unknown" : choice.name()) + ")");
+                    updateSaveEnabled();
+                },
+                msg -> {
+                    if (epoch != generationEpoch.get()) {
+                        return;
+                    }
+                    resultArea.setText("Optimization failed:\n" + msg);
+                },
+                () -> setRunning(false));
     }
 
     private void saveDraft() {
@@ -997,12 +1101,17 @@ public final class TimetableGenerationPanel extends JPanel implements com.smarts
     private void setRunning(boolean running) {
         generateButton.setEnabled(!running);
         compareButton.setEnabled(!running);
+        optimizeButton.setEnabled(!running
+                && selectedResult.get() != null
+                && selectedResult.get().isCompleteAndValid());
         cancelButton.setEnabled(running);
         refreshTerms.setEnabled(!running);
         termCombo.setEnabled(!running);
         purposeCombo.setEnabled(!running);
         algorithmCombo.setEnabled(!running);
         timeoutSpinner.setEnabled(!running);
+        parallelCompare.setEnabled(!running);
+        qualityAwareOrdering.setEnabled(!running);
         selectGreedy.setEnabled(!running && greedyResult.get() != null);
         selectBacktracking.setEnabled(!running && backtrackingResult.get() != null);
         updateSaveEnabled();
@@ -1015,6 +1124,10 @@ public final class TimetableGenerationPanel extends JPanel implements com.smarts
                 && (selectedContentFingerprint.get() == null
                         || !selectedContentFingerprint.get().equals(lastSavedContentFingerprint.get()));
         saveButton.setEnabled(eligible && generateButton.isEnabled());
+        if (generateButton.isEnabled()) {
+            optimizeButton.setEnabled(
+                    selectedResult.get() != null && selectedResult.get().isCompleteAndValid());
+        }
     }
 
     private static boolean isBusyCollision(String message) {
@@ -1044,6 +1157,12 @@ public final class TimetableGenerationPanel extends JPanel implements com.smarts
 
     public SchedulingResult lastResult() {
         return selectedResult.get();
+    }
+
+    /** Immutable problem retained from the last prepared run (for conflict repair search). */
+    public SchedulingProblem lastProblem() {
+        TimetableSchedulingService.PreparedRun prep = prepared.get();
+        return prep == null ? null : prep.problem();
     }
 
     Dimension preferredControlSizeForTest() {

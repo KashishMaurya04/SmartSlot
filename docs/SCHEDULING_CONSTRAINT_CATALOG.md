@@ -23,6 +23,12 @@
 
 Hard violations **cannot** be offset by soft quality.
 
+## Phase 6 usage (2026-12-04)
+
+- **Ranked repairs** and **local search** never relax HC-01–HC-16; proposals that increase violations or unscheduled count are deprioritized or rejected.
+- **Substitute finder** enforces qualification (HC-04), availability (HC-05), collisions (HC-01–03), workload (HC-10), and approved-leave exclusions outside the hard engine but with equivalent intent.
+- **Timeout/cancel** outcomes remain SEARCH_LIMIT diagnoses — not proof of infeasibility unless `PROVEN_INFEASIBLE`.
+
 ## Soft constraints (quality components)
 
 See `QUALITY_SCORING_MODEL.md`.

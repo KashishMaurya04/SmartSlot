@@ -37,3 +37,9 @@ Completeness is always reported separately from quality.
 - Clamp numeric components and totals to [0, 100].
 - Zero denominators use documented neutral component handling inside formulas — but an **empty assignment list never becomes a displayed 100**.
 - Hard violations ⇒ INVALID quality; draft save rejected regardless of soft metrics.
+
+## Phase 6 interactions (2026-12-04)
+
+- **Quality-aware candidate ordering** (optional, default off) uses soft heuristics only among hard-feasible candidates during construction — does not change hard constraint definitions.
+- **Local search** accepts moves only when hard validity and coverage are preserved; reported `qualityDelta` uses the same scorer as Phase 5.
+- **Ranked repairs** compare `qualityBefore` / `qualityAfter` only after lexicographic hard-state ordering (see `REPAIR_RANKING_MODEL.md`).

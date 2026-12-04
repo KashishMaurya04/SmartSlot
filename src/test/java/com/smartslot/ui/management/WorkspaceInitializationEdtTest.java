@@ -101,7 +101,8 @@ class WorkspaceInitializationEdtTest {
 
                 failedStage.set("academic-modules");
                 Map<String, JPanel> modules = AcademicModuleFactory.createAll(services, () -> { });
-                assertEquals(10, modules.size(), "Phase 4 must register ten academic modules");
+                assertEquals(12, modules.size(),
+                        "Phase 4/6 must register twelve academic modules (incl. Leaves and Substitutions)");
                 assertTrue(modules.containsKey(MainShellFrame.MODULE_AVAILABILITY));
 
                 failedStage.set("main-shell-frame");
@@ -192,6 +193,11 @@ class WorkspaceInitializationEdtTest {
         JdbcFacultySubjectDao facultySubjectDao = new JdbcFacultySubjectDao();
         JdbcFacultyAvailabilityDao availabilityDao = new JdbcFacultyAvailabilityDao();
         JdbcTeachingRequirementDao teachingRequirementDao = new JdbcTeachingRequirementDao();
+        com.smartslot.dao.jdbc.JdbcFacultyLeaveDao leaveDao = new com.smartslot.dao.jdbc.JdbcFacultyLeaveDao();
+        com.smartslot.dao.jdbc.JdbcSubstitutionDao substitutionDao =
+                new com.smartslot.dao.jdbc.JdbcSubstitutionDao();
+        com.smartslot.dao.jdbc.JdbcTimetableDao timetableDao = new com.smartslot.dao.jdbc.JdbcTimetableDao();
+        com.smartslot.dao.jdbc.JdbcTimetableEntryDao entryDao = new com.smartslot.dao.jdbc.JdbcTimetableEntryDao();
         AppClock clock = AppClock.system();
 
         return new AcademicServices(
@@ -212,7 +218,21 @@ class WorkspaceInitializationEdtTest {
                         facultyDao, facultySubjectDao, dependencyDao),
                 new SchedulingReadinessService(
                         tm, academicTermDao, teachingRequirementDao, batchDao, subjectDao, facultyDao,
-                        facultySubjectDao, roomDao, timeSlotDao, availabilityDao, clock));
+                        facultySubjectDao, roomDao, timeSlotDao, availabilityDao, clock),
+                new com.smartslot.service.FacultyLeaveService(
+                        tm, sessions, leaveDao, facultyDao, timeSlotDao),
+                new com.smartslot.service.SubstitutionService(
+                        tm,
+                        sessions,
+                        leaveDao,
+                        substitutionDao,
+                        timetableDao,
+                        entryDao,
+                        facultyDao,
+                        facultySubjectDao,
+                        availabilityDao,
+                        academicTermDao,
+                        timeSlotDao));
     }
 
     /**

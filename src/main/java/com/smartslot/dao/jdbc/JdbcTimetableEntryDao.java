@@ -3,6 +3,7 @@ import com.smartslot.dao.TimetableEntryDao; import com.smartslot.dao.support.Jdb
 import java.sql.*; import java.util.*;
 public final class JdbcTimetableEntryDao implements TimetableEntryDao {
  private static final String COLS="id, academic_term_id, timetable_id, teaching_requirement_id, batch_id, subject_id, faculty_id, room_id, time_slot_id, session_group_id, period_offset, created_at";
+ public Optional<TimetableEntry> findById(Connection c,long id){return JdbcSupport.queryOptional(c,"SELECT "+COLS+" FROM timetable_entries WHERE id=?",ps->ps.setLong(1,id),JdbcTimetableEntryDao::map);}
  public List<TimetableEntry> findByTimetableId(Connection c,long timetableId){return JdbcSupport.queryList(c,"SELECT "+COLS+" FROM timetable_entries WHERE timetable_id=? ORDER BY time_slot_id, period_offset",ps->ps.setLong(1,timetableId),JdbcTimetableEntryDao::map);}
  public List<TimetableEntry> findByTimetableAndFaculty(Connection c,long timetableId,long facultyId){return JdbcSupport.queryList(c,"SELECT "+COLS+" FROM timetable_entries WHERE timetable_id=? AND faculty_id=? ORDER BY time_slot_id",ps->{ps.setLong(1,timetableId);ps.setLong(2,facultyId);},JdbcTimetableEntryDao::map);}
  public List<TimetableEntry> findByTimetableAndRoom(Connection c,long timetableId,long roomId){return JdbcSupport.queryList(c,"SELECT "+COLS+" FROM timetable_entries WHERE timetable_id=? AND room_id=? ORDER BY time_slot_id",ps->{ps.setLong(1,timetableId);ps.setLong(2,roomId);},JdbcTimetableEntryDao::map);}

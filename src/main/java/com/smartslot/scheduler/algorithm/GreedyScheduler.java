@@ -14,6 +14,7 @@ import com.smartslot.scheduler.model.SessionOccurrence;
 import com.smartslot.scheduler.model.SolverMetrics;
 import com.smartslot.scheduler.model.SolverOutcome;
 import com.smartslot.scheduler.model.UnscheduledSession;
+import com.smartslot.scheduler.scoring.QualityAwareCandidateOrdering;
 import com.smartslot.scheduler.scoring.QualityScorer;
 import com.smartslot.scheduler.validation.IndependentScheduleValidator;
 
@@ -71,6 +72,9 @@ public final class GreedyScheduler implements SchedulingAlgorithm {
                             "No feasible candidate under hard constraints.",
                             ConstraintId.HC16_ASSIGNMENT_INTEGRITY));
                     continue;
+                }
+                if (configuration.qualityAwareCandidateOrdering()) {
+                    options = QualityAwareCandidateOrdering.order(problem, assignments, options);
                 }
                 ScheduledAssignment best = options.getFirst();
                 state.assign(best);

@@ -31,6 +31,8 @@ import com.smartslot.scheduler.model.SchedulingProblem;
 import com.smartslot.scheduler.model.SchedulingPurpose;
 import com.smartslot.scheduler.model.SchedulingResult;
 import com.smartslot.scheduler.model.SolverOutcome;
+import com.smartslot.scheduler.optimize.LocalSearchOptimizer;
+import com.smartslot.scheduler.parallel.ParallelAlgorithmComparator;
 import com.smartslot.service.support.ScheduleContentFingerprint;
 import com.smartslot.service.support.SessionGuard;
 import com.smartslot.session.SessionManager;
@@ -157,14 +159,71 @@ public final class TimetableSchedulingService {
         return algorithm.solve(prepared.problem(), configuration);
     }
 
-    public record ComparisonResult(SchedulingResult greedy, SchedulingResult backtracking) {
+    public record ComparisonResult(
+            SchedulingResult greedy,
+            SchedulingResult backtracking,
+            boolean parallel,
+            long wallClockMs,
+            Long greedyTaskMs,
+            Long backtrackingTaskMs,
+            String greedyError,
+            String backtrackingError) {
+
+        public ComparisonResult(SchedulingResult greedy, SchedulingResult backtracking) {
+            this(greedy, backtracking, false, -1L, null, null, null, null);
+        }
     }
 
     public ComparisonResult compare(PreparedRun prepared, SchedulingConfiguration configuration) {
         SessionGuard.requireAdministrator(sessionManager);
+        long start = System.nanoTime();
         SchedulingResult greedy = new GreedyScheduler().solve(prepared.problem(), configuration);
         SchedulingResult backtracking = new BacktrackingScheduler().solve(prepared.problem(), configuration);
-        return new ComparisonResult(greedy, backtracking);
+        long wall = (System.nanoTime() - start) / 1_000_000L;
+        return new ComparisonResult(
+                greedy,
+                backtracking,
+                false,
+                wall,
+                greedy.metrics() == null ? null : greedy.metrics().durationMs(),
+                backtracking.metrics() == null ? null : backtracking.metrics().durationMs(),
+                null,
+                null);
+    }
+
+    /**
+     * Independent parallel Greedy + Backtracking on equivalent immutable inputs.
+     * Failures in one algorithm are isolated; check error fields before using a null result.
+     */
+    public ComparisonResult compareParallel(PreparedRun prepared, SchedulingConfiguration configuration) {
+        SessionGuard.requireAdministrator(sessionManager);
+        try (ParallelAlgorithmComparator comparator = new ParallelAlgorithmComparator()) {
+            ParallelAlgorithmComparator.ParallelComparison raw =
+                    comparator.compare(prepared.problem(), configuration);
+            return new ComparisonResult(
+                    raw.greedy(),
+                    raw.backtracking(),
+                    true,
+                    raw.wallClockMs(),
+                    raw.greedyTaskMs(),
+                    raw.backtrackingTaskMs(),
+                    raw.greedyError(),
+                    raw.backtrackingError());
+        }
+    }
+
+    public LocalSearchOptimizer.OptimizationReport optimizeSelected(
+            PreparedRun prepared,
+            SchedulingResult baseline,
+            SchedulingConfiguration configuration,
+            LocalSearchOptimizer.OptimizationBudget budget) {
+        SessionGuard.requireAdministrator(sessionManager);
+        Objects.requireNonNull(baseline, "baseline");
+        return LocalSearchOptimizer.optimize(
+                prepared.problem(),
+                baseline,
+                configuration,
+                budget == null ? LocalSearchOptimizer.OptimizationBudget.defaults() : budget);
     }
 
     public List<SavedTimetableSummary> listSavedTimetables(long termId) {

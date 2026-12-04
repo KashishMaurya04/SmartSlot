@@ -98,7 +98,7 @@ public final class AppConfig {
         }
         if (databasePassword.isEmpty()) {
             throw new ConfigurationException(
-                    "SMARTSLOT_DB_PASSWORD is missing. Configure it in the local environment; do not paste it into chat.");
+                    "Database password is missing. Configure SMARTSLOT_DB_PASSWORD or complete Database settings.");
         }
         if (!databaseUrl.contains("smartslot_db")) {
             throw new ConfigurationException("SMARTSLOT_DB_URL must target smartslot_db.");

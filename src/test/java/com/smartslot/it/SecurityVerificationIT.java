@@ -57,7 +57,7 @@ class SecurityVerificationIT {
 
     @Test
     void configAndModels_doNotExposeSecrets() {
-        AppConfig config = AppConfig.fromEnvironment();
+        AppConfig config = IntegrationDbSupport.resolveLiveItConfig();
         assertFalse(config.toString().toLowerCase(Locale.ROOT).contains("password="));
         assertTrue(config.toString().contains("databasePasswordConfigured=true"));
 

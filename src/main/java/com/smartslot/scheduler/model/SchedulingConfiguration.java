@@ -10,13 +10,18 @@ public final class SchedulingConfiguration {
     private final QualityWeights qualityWeights;
     /** When true (default), greedy orders sessions by fewest static candidates first. */
     private final boolean mrvOrdering;
+    /**
+     * When true, among hard-feasible candidates prefer soft quality heuristics
+     * (daily distribution / subject concentration). Baseline false preserves Phase 5 ordering.
+     */
+    private final boolean qualityAwareCandidateOrdering;
 
     public SchedulingConfiguration(
             long greedyTimeoutMs,
             long backtrackingTimeoutMs,
             CancellationToken cancellationToken,
             QualityWeights qualityWeights) {
-        this(greedyTimeoutMs, backtrackingTimeoutMs, cancellationToken, qualityWeights, true);
+        this(greedyTimeoutMs, backtrackingTimeoutMs, cancellationToken, qualityWeights, true, false);
     }
 
     public SchedulingConfiguration(
@@ -25,6 +30,16 @@ public final class SchedulingConfiguration {
             CancellationToken cancellationToken,
             QualityWeights qualityWeights,
             boolean mrvOrdering) {
+        this(greedyTimeoutMs, backtrackingTimeoutMs, cancellationToken, qualityWeights, mrvOrdering, false);
+    }
+
+    public SchedulingConfiguration(
+            long greedyTimeoutMs,
+            long backtrackingTimeoutMs,
+            CancellationToken cancellationToken,
+            QualityWeights qualityWeights,
+            boolean mrvOrdering,
+            boolean qualityAwareCandidateOrdering) {
         if (greedyTimeoutMs < 1 || backtrackingTimeoutMs < 1) {
             throw new IllegalArgumentException("timeouts must be positive");
         }
@@ -33,10 +48,23 @@ public final class SchedulingConfiguration {
         this.cancellationToken = cancellationToken == null ? new CancellationToken() : cancellationToken;
         this.qualityWeights = qualityWeights == null ? QualityWeights.defaults() : qualityWeights;
         this.mrvOrdering = mrvOrdering;
+        this.qualityAwareCandidateOrdering = qualityAwareCandidateOrdering;
     }
 
     public static SchedulingConfiguration defaults() {
-        return new SchedulingConfiguration(10_000L, 30_000L, new CancellationToken(), QualityWeights.defaults(), true);
+        return new SchedulingConfiguration(
+                10_000L, 30_000L, new CancellationToken(), QualityWeights.defaults(), true, false);
+    }
+
+    /** Baseline greedy/backtracking behaviour matching Phase 5 (MRV, first feasible candidate). */
+    public static SchedulingConfiguration baseline() {
+        return defaults();
+    }
+
+    /** Optional quality-aware candidate preference with MRV session ordering retained. */
+    public static SchedulingConfiguration qualityAwareDefaults() {
+        return new SchedulingConfiguration(
+                10_000L, 30_000L, new CancellationToken(), QualityWeights.defaults(), true, true);
     }
 
     public long greedyTimeoutMs() {
@@ -57,6 +85,20 @@ public final class SchedulingConfiguration {
 
     public boolean mrvOrdering() {
         return mrvOrdering;
+    }
+
+    public boolean qualityAwareCandidateOrdering() {
+        return qualityAwareCandidateOrdering;
+    }
+
+    public SchedulingConfiguration withQualityAwareCandidateOrdering(boolean enabled) {
+        return new SchedulingConfiguration(
+                greedyTimeoutMs,
+                backtrackingTimeoutMs,
+                cancellationToken,
+                qualityWeights,
+                mrvOrdering,
+                enabled);
     }
 
     public record QualityWeights(

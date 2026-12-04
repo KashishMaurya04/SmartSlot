@@ -36,9 +36,21 @@ Tagline: **Plan smarter. Resolve conflicts. Schedule with confidence.**
 - Availability matrices and timetable grids keep specialised scrolling — not management-table compaction.
 - Details: `docs/PHASE_5_DYNAMIC_LAYOUT_REMEDIATION_REPORT.md`.
 
+## Phase 6 module surfaces (2026-12-04)
+
+- **Conflict Analysis:** live vs demonstration source; diagnosis table; ranked repairs with simulate/discard (non-persisted).
+- **Faculty Leaves / Substitutions:** full management panels replace Phase 5 placeholders; background workers for impact and candidate search.
+
+## Phase 6 targeted remediation layout (2026-12-04)
+
+- **Substitutions:** separate filter and action rows (avoid FlowLayout wrap clipping under single-line preferred height); `AdaptiveTableSupport` on session/candidate tables; simulation banner; draft selector when no ACTIVE timetable.
+- **Conflict Analysis:** hide empty conflict/repair lists for complete valid schedules; `AdaptiveListSupport` for diagnosis/repair lists; `DiagnosisPresentation` for administrator-facing text.
+- **Faculty Leaves:** human-readable type/status labels; selection-gated Approve/Reject/Cancel; impact preview distinguishes draft simulation vs operational.
+- **Timetables:** optional parallel algorithm compare, quality-aware ordering checkbox, **Optimize selected** on valid complete runs.
+
 ## Screens
 
-- Login, authenticated shell, dashboard, Phase 4/5 module placeholders.
+- Login, authenticated shell, dashboard, academic management modules, timetables/conflicts, leaves/substitutions; Reports remains placeholder.
 
 ## Phase 3 acceptance note (2026-12-02)
 

@@ -36,6 +36,15 @@ class LoginFailureClassificationTest {
     }
 
     @Test
+    void persistenceFailuresUseSafeDatabaseMessages() {
+        String message = DesktopApplicationController.userFacingLoginMessage(
+                new com.smartslot.exception.DatabaseConnectionException(
+                        "Failed to acquire JDBC connection",
+                        new java.sql.SQLException("Access denied for user 'x'@'y'", "28000", 1045)));
+        assertEquals(com.smartslot.db.DatabaseConnectionMessages.CREDENTIALS_REJECTED, message);
+    }
+
+    @Test
     void unexpectedFailuresUseInfrastructureMessage() {
         String message = DesktopApplicationController.userFacingLoginMessage(
                 new IllegalStateException("boom"));

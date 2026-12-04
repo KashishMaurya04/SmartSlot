@@ -25,7 +25,7 @@ import java.util.Optional;
 public final class AuthenticationService {
 
     public static final String GENERIC_INVALID_CREDENTIALS =
-            "Invalid username or password.";
+            com.smartslot.db.DatabaseConnectionMessages.ADMIN_CREDENTIALS_INCORRECT;
 
     public static final String GENERIC_INFRASTRUCTURE_FAILURE =
             "Unable to sign in. Check configuration and try again.";
@@ -66,7 +66,7 @@ public final class AuthenticationService {
                 } catch (PersistenceException ex) {
                     logInfrastructureFailure("database-lookup", ex);
                     throw new AuthenticationException(
-                            "Unable to reach the database. Verify configuration and try again.", ex);
+                            com.smartslot.db.DatabaseConnectionMessages.fromThrowable(ex), ex);
                 }
 
                 if (found.isEmpty()) {

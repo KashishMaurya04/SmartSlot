@@ -455,10 +455,12 @@ public final class ManagedDatasetAudit {
     }
 
     private static PersistenceFactory requireFactory() {
-        AppConfig config = AppConfig.fromEnvironment();
+        // Same precedence as desktop startup: explicit SMARTSLOT_DB_* else local DPAPI store.
+        AppConfig config = com.smartslot.config.AppConfigResolver.createDefault().resolve().config();
         if (!config.isDatabaseConfigComplete()) {
             throw new ConfigurationException(
-                    "SMARTSLOT_DB_* not configured. Set URL/USER/PASSWORD in this shell; do not paste passwords into chat.");
+                    "Database configuration incomplete. Set SMARTSLOT_DB_* or complete Database settings "
+                            + "(DPAPI local store); do not paste passwords into chat.");
         }
         return new PersistenceFactory(config);
     }

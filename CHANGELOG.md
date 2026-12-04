@@ -4,6 +4,77 @@ All notable changes to SmartSlot are documented in this file.
 
 ## [Unreleased]
 
+### Formal closure — Phases 6 and 7 (2026-12-05)
+
+- Local Git commit(s) close Phase 6 scheduling intelligence and Phase 7 secure startup / live acceptance
+- Accepted evidence: Surefire **290** + Failsafe **40** = **330**; managed **883** `COMPARE_OK`; drafts 184/185/212; solvers 109/110/155
+- Verdict: `SMARTSLOT_PHASE_6_AND_PHASE_7_FORMALLY_CLOSED_PHASE_8_READY`
+- Phase 8 plan only: `docs/PHASE_8_HANDOVER.md` (not started; no push)
+
+### Phase 7 final live acceptance (2026-12-05)
+
+- Managed Failsafe `-Pdb-it`: Surefire **290** + Failsafe **40** = **330**, all green
+- Before/after fingerprints: `COMPARE_OK`; final `VERIFY_OK` **883**
+- Failsafe config resolution via `AppConfigResolver` (DPAPI when env unset)
+- Evidence: `_evidence/phase7-883-20261205-011855/`
+- Verdict: `SMARTSLOT_PHASE_7_FINAL_LIVE_ACCEPTANCE_COMPLETE_PENDING_COMMIT_APPROVAL`
+
+### Phase 6 final closure + Phase 7 offline QA (2026-12-05, uncommitted)
+
+- Operator GUI acceptance recorded for startup, substitute demos, and repair what-if
+- Read-only `ManagedDatasetAudit verify` → **883** `VERIFY_OK` (DPAPI-resolved config)
+- Offline `mvn clean verify` **290/290**; docs: Phase 6 closure, Phase 7 QA, first-demo checklist
+
+### Fixed — Windows PowerShell launcher NativeCommandError (2026-12-05, uncommitted)
+
+- `Start-SmartSlot.ps1`: capture `java`/`mvn -version` via `Process` (stderr is not failure); console launch via exit code only
+- Added `-DetectOnly` and `scripts/Verify-SmartSlotLauncher.ps1`
+- Docs updated in startup remediation report and configuration guide
+
+### Added — Permanent database startup configuration (2026-12-05, uncommitted)
+
+- Per-user local DB settings under `%LOCALAPPDATA%\SmartSlot` with Windows DPAPI password protection
+- `AppConfigResolver` precedence (explicit `SMARTSLOT_DB_*` over local store; no silent fallback)
+- `DatabaseSetupDialog` / login **Database settings…** with off-EDT test/save
+- `DatabaseStartupVerifier` identity + 16-table schema checks
+- Actionable connection error categories; `Start-SmartSlot.ps1` launcher
+- Docs: `docs/SMARTSLOT_DATABASE_STARTUP_REMEDIATION_REPORT.md`, `docs/SMARTSLOT_STARTUP_AND_CONFIGURATION_GUIDE.md`
+
+### Added — Phase 6 final demonstration readiness (2026-12-05, uncommitted)
+
+- Substitutions **Demonstration scenario** source with three in-memory fixtures (eligible / no-eligible / zero-impact)
+- Explainability panel for session context, ranking factors and rejection reasons
+- Conflict `RepairPresentation` (readable types, quality N/A, destination day/period/room)
+- Draft label de-duplication; operational-without-ACTIVE banner; conflict list top alignment
+- Docs: `docs/PHASE_6_FINAL_DEMONSTRATION_READINESS_REPORT.md`
+
+### Fixed — Phase 6 Substitutions source/draft selector visibility (2026-12-04, uncommitted)
+
+- Root cause: Timetable source + Draft controls shared one FlowLayout row with long leave labels; wrap clipped under BoxLayout preferred height
+- Fix: stacked leave/date, source/draft, and action rows; width caps; Analyze identity block; Conflict simulate gated on repair selection
+- Docs: `docs/PHASE_6_FINAL_SOURCE_SELECTOR_REMEDIATION_REPORT.md`
+
+### Fixed — Phase 6 Substitutions data-loading (2026-12-04, uncommitted)
+
+- Root cause: constructor-only catalog load before working-term selection; no `ModuleViewportAware` / Refresh lifecycle; draft load early-returned when `termId=0`
+- Fix: reload on module show + Refresh data; approved-leave/draft catalog status states; Analyze gating; Leaves notify Substitutions
+- Docs: `docs/PHASE_6_SUBSTITUTION_DATA_LOADING_REMEDIATION_REPORT.md`
+- Leave ID 11 operator APPROVED status not modified by agent
+
+### Phase 6 — Conflict intelligence, leaves/substitutions, optimization (2026-12-04, uncommitted)
+
+**Packages 6A–6C** (working tree at HEAD `63f2c187…`):
+
+- **6A:** `ConflictDiagnoser`, `RankedRepairEngine`, `RepairRecommendation`, demo scenarios, Conflict Analysis ranked repairs (simulate/discard; in-memory only).
+- **6B:** `FacultyLeaveService`, `LeaveImpactAnalyzer`, `SubstituteCandidateFinder`, `SubstitutionService`, Faculty Leave and Substitution management panels.
+- **6C:** `QualityAwareCandidateOrdering` (config default false), `LocalSearchOptimizer`, `ParallelAlgorithmComparator`, Timetable parallel compare + optimize selected.
+
+Deferred: simulated annealing; timetable activation/lineage; persistent repair apply; Reports PDF.
+
+Verification: see latest `mvn clean verify` in PROJECT_STATUS / substitution data-loading report. Managed IT on **883** and GUI acceptance pending operator. No schema migration. No Phase 6 commit yet.
+
+Docs: `docs/PHASE_6_IMPLEMENTATION_REPORT.md`, design guides, `docs/PHASE_7_HANDOVER.md`.
+
 ### Phase 5 — Officially closed (2026-12-04)
 
 Commit: `feat: implement explainable timetable scheduling engine and algorithm comparison`

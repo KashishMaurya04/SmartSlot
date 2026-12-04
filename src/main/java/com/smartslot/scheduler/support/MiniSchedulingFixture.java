@@ -28,7 +28,20 @@ public final class MiniSchedulingFixture {
     }
 
     public static SchedulingProblem feasibleTwoSessionProblem() {
-        return SchedulingInputPreparer.fromSnapshot(snapshot(false));
+        return SchedulingInputPreparer.fromSnapshot(snapshot(false, false, false));
+    }
+
+    /** Same as {@link #feasibleTwoSessionProblem()} but with a second compatible classroom. */
+    public static SchedulingProblem feasibleTwoSessionTwoRoomProblem() {
+        return SchedulingInputPreparer.fromSnapshot(snapshot(false, true, false));
+    }
+
+    /**
+     * Two batches, two rooms, two mandatory sessions — supports an isolated room clash
+     * (same time, different batches, shared room) without batch collision.
+     */
+    public static SchedulingProblem feasibleTwoBatchTwoRoomProblem() {
+        return SchedulingInputPreparer.fromSnapshot(snapshot(false, true, true));
     }
 
     /**
@@ -36,15 +49,15 @@ public final class MiniSchedulingFixture {
      * greedily takes Mon-P1; session B only fits Mon-P1. Backtracking retries A on Tue-P1.
      */
     public static SchedulingProblem greedyTrapProblem() {
-        return SchedulingInputPreparer.fromSnapshot(snapshot(true));
+        return SchedulingInputPreparer.fromSnapshot(snapshot(true, false, false));
     }
 
     public static SchedulingSnapshot snapshotForFingerprint() {
-        return snapshot(false);
+        return snapshot(false, false, false);
     }
 
     public static SchedulingSnapshot snapshotWithFewerRequirements() {
-        SchedulingSnapshot base = snapshot(false);
+        SchedulingSnapshot base = snapshot(false, false, false);
         return new SchedulingSnapshot(
                 base.getAcademicTerm(),
                 base.getActiveBatches(),
@@ -58,7 +71,7 @@ public final class MiniSchedulingFixture {
     }
 
     public static SchedulingProblem infeasibleNoFaculty() {
-        SchedulingSnapshot base = snapshot(false);
+        SchedulingSnapshot base = snapshot(false, false, false);
         List<FacultySubject> none = List.of();
         return SchedulingInputPreparer.fromSnapshot(new SchedulingSnapshot(
                 base.getAcademicTerm(),
@@ -72,7 +85,7 @@ public final class MiniSchedulingFixture {
                 base.getActiveRequirements()));
     }
 
-    private static SchedulingSnapshot snapshot(boolean trap) {
+    private static SchedulingSnapshot snapshot(boolean trap, boolean twoRooms, boolean twoBatches) {
         AcademicTerm term = new AcademicTerm();
         term.setId(1L);
         term.setAcademicYear("2026-2027");
@@ -82,11 +95,13 @@ public final class MiniSchedulingFixture {
         term.setStatus(TermStatus.ACTIVE);
 
         Batch batch = batch(10L, "B1", 30);
+        Batch batch2 = batch(11L, "B2", 30);
         Faculty fac1 = faculty(20L, "F1", 20);
         Faculty fac2 = faculty(21L, "F2", 20);
         Subject sub1 = subject(30L, "S1");
         Subject sub2 = subject(31L, "S2");
         Room room = room(40L, "R1", RoomType.CLASSROOM, 40);
+        Room room2 = room(41L, "R2", RoomType.CLASSROOM, 40);
 
         List<TimeSlot> slots = new ArrayList<>();
         long sid = 100L;
@@ -127,6 +142,9 @@ public final class MiniSchedulingFixture {
             // blocking mandatory FAC20 session B. Backtracking reassigns A to FAC21.
             r1 = req(50L, batch.getId(), sub1.getId(), null, 1, 1);
             r2 = req(51L, batch.getId(), sub2.getId(), 20L, 1, 1);
+        } else if (twoBatches) {
+            r1 = req(50L, batch.getId(), sub1.getId(), 20L, 1, 1);
+            r2 = req(51L, batch2.getId(), sub2.getId(), 21L, 1, 1);
         } else {
             r1 = req(50L, batch.getId(), sub1.getId(), 20L, 1, 1);
             r2 = req(51L, batch.getId(), sub2.getId(), 21L, 1, 1);
@@ -134,11 +152,11 @@ public final class MiniSchedulingFixture {
 
         return new SchedulingSnapshot(
                 term,
-                List.of(batch),
+                twoBatches ? List.of(batch, batch2) : List.of(batch),
                 List.of(sub1, sub2),
                 List.of(fac1, fac2),
                 quals,
-                List.of(room),
+                twoRooms ? List.of(room, room2) : List.of(room),
                 slots,
                 availability,
                 List.of(r1, r2));

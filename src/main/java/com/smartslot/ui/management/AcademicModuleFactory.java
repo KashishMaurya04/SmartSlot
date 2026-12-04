@@ -64,6 +64,20 @@ public final class AcademicModuleFactory {
                 () -> new AvailabilityManagementPanel(services, notify));
         put(modules, MainShellFrame.MODULE_TEACHING_REQ,
                 () -> new TeachingRequirementManagementPanel(services, notify));
+        AtomicReference<SubstitutionManagementPanel> substitutions = new AtomicReference<>();
+        put(modules, MainShellFrame.MODULE_LEAVES,
+                () -> new FacultyLeaveManagementPanel(services, () -> {
+                    notify.run();
+                    SubstitutionManagementPanel panel = substitutions.get();
+                    if (panel != null) {
+                        panel.reloadData();
+                    }
+                }));
+        put(modules, MainShellFrame.MODULE_SUBSTITUTIONS, () -> {
+            SubstitutionManagementPanel panel = new SubstitutionManagementPanel(services);
+            substitutions.set(panel);
+            return panel;
+        });
         if (schedulingService != null) {
             AtomicReference<TimetableGenerationPanel> generation = new AtomicReference<>();
             put(modules, MainShellFrame.MODULE_TIMETABLES, () -> {
@@ -72,10 +86,16 @@ public final class AcademicModuleFactory {
                 generation.set(panel);
                 return panel;
             });
-            put(modules, MainShellFrame.MODULE_CONFLICTS, () -> new ConflictAnalysisPanel(() -> {
-                TimetableGenerationPanel panel = generation.get();
-                return panel == null ? null : panel.lastResult();
-            }));
+            put(modules, MainShellFrame.MODULE_CONFLICTS, () -> new ConflictAnalysisPanel(
+                    () -> {
+                        TimetableGenerationPanel panel = generation.get();
+                        return panel == null ? null : panel.lastResult();
+                    },
+                    () -> {
+                        TimetableGenerationPanel panel = generation.get();
+                        return panel == null ? null : panel.lastProblem();
+                    },
+                    services.sessionManager()));
         }
         return modules;
     }

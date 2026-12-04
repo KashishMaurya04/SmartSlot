@@ -450,3 +450,51 @@ No replacement CHECK. Comments in V001 document Java enforcement responsibility.
 | Alternatives | Skip IT classes on managed; rewrite reference baseline to 818; per-class ad hoc guards only |
 | Reason | Preserve reference honesty and demonstration dataset integrity |
 | Consequences | Operator must re-run managed Failsafe; offline suites for mode selection live outside `com.smartslot.it` (Surefire excludes `**/it/**`) |
+
+## ADR-035 — Lexicographic ranked repair model (Phase 6A)
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-04 |
+| Status | Accepted (implementation) |
+| Context | Phase 5 `ConflictExplainer` is narrative-only; operators need bounded, ranked repair proposals without persisting changes |
+| Decision | `RankedRepairEngine` emits `RepairRecommendation` rows validated via `ScheduleRebuild`; sort by hard violations, unscheduled count, sessions changed, then quality delta; cap via `RepairSearchBudget`; in-memory simulation disclaimers on every proposal |
+| Alternatives | Persist repairs immediately; single “best” opaque suggestion; ML ranking |
+| Reason | Explainable, deterministic, viva-friendly; preserves draft/883 baseline until explicit save workflow |
+| Consequences | UI simulate/discard only until Phase 7 persistence; search not exhaustive |
+
+## ADR-036 — Substitution simulation vs operational ACTIVE timetable (Phase 6B)
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-04 |
+| Status | Accepted (implementation) |
+| Context | V001 `substitutions` exists; demonstration terms may have only DRAFT timetables |
+| Decision | `SubstitutionService.TimetableSource` distinguishes `OPERATIONAL_ACTIVE` (writes when ACTIVE exists) vs `SIMULATION_DRAFT`; `isOperationalMode(termId)` gate; impact + `SubstituteCandidateFinder` always in-memory ranking |
+| Alternatives | Block all DB writes until activation phase; allow writes against arbitrary drafts |
+| Reason | Enables demo and analysis without pretending draft timetables are live operations |
+| Consequences | Operators must understand simulation banner/messaging; activation work remains Phase 7 |
+
+## ADR-037 — Quality-aware ordering optional; bounded local search (Phase 6C)
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-04 |
+| Status | Accepted (implementation) |
+| Context | Phase 5 greedy/backtracking baselines used first-feasible candidate order; soft quality was post-hoc score only |
+| Decision | Add `SchedulingConfiguration.qualityAwareCandidateOrdering` default **false**; `QualityAwareCandidateOrdering` only sorts hard-feasible candidates; `LocalSearchOptimizer` improves complete valid schedules under explicit budgets and never accepts hard regressions |
+| Alternatives | Always-on quality ordering (changes Phase 5 metrics); unbounded hill-climbing |
+| Reason | Optional enhancement with Phase 5 parity by default; honest bounded improvement |
+| Consequences | UI exposes checkbox; optimize path requires complete valid selection |
+
+## ADR-038 — Parallel greedy/backtracking executor (Phase 6C)
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-04 |
+| Status | Accepted (implementation) |
+| Context | Sequential compare added wall-clock latency on reference-sized problems |
+| Decision | `ParallelAlgorithmComparator` uses fixed pool size 2 on immutable `SchedulingProblem`; shared `CancellationToken`; record per-task and wall times; shutdown after compare |
+| Alternatives | `ForkJoinPool.commonPool()`; parallelize local search; more than two algorithms |
+| Reason | Isolated mutable state per solver; predictable thread count for desktop JVM |
+| Consequences | Service/panel must close comparator; does not imply parallel repair or DB access |

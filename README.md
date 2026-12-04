@@ -97,7 +97,16 @@ mvn -Pdb-it verify
 
 ## Run
 
-Recommended desktop launch (Maven resolves dependencies; process exits when the window is closed via SmartSlot shutdown):
+Recommended desktop launch (persistent local DB config; no need to re-export env vars each session):
+
+```powershell
+cd <SmartSlot-repo-root>
+.\Start-SmartSlot.ps1
+```
+
+First launch opens **Database settings** when no configuration exists. Subsequent launches load `%LOCALAPPDATA%\SmartSlot` (password via Windows DPAPI). Details: [`docs/SMARTSLOT_STARTUP_AND_CONFIGURATION_GUIDE.md`](docs/SMARTSLOT_STARTUP_AND_CONFIGURATION_GUIDE.md).
+
+Maven-compatible alternative (still honors env vars and the local store):
 
 ```powershell
 mvn -q exec:java
@@ -111,13 +120,15 @@ The packaged artifact `target/smartslot-0.1.0-SNAPSHOT.jar` is a **thin JAR** (M
 
 ## Configuration
 
-Set environment variables privately (see `.env.example`):
+**Preferred (desktop):** one-time Database settings UI → saved under `%LOCALAPPDATA%\SmartSlot` with DPAPI-protected password.
+
+**Optional (dev / CI / live IT):** environment variables (see `.env.example`):
 
 - `SMARTSLOT_DB_URL` — default targets `jdbc:mysql://127.0.0.1:3306/smartslot_db?...`
 - `SMARTSLOT_DB_USER` — default `smartslot_app`
-- `SMARTSLOT_DB_PASSWORD` — required for JDBC
+- `SMARTSLOT_DB_PASSWORD` — required for JDBC when using env mode
 
-A `.env` file is **not** auto-loaded by Java. Do not disable TLS or enable `allowPublicKeyRetrieval` merely to bypass errors. Never paste the password into chat.
+Precedence: if any `SMARTSLOT_DB_*` variable is present, environment mode wins and does **not** fall back to the local store when incomplete. A `.env` file is **not** auto-loaded by Java. Do not disable TLS or enable `allowPublicKeyRetrieval` merely to bypass errors. Never paste the password into chat.
 
 ### Administrator bootstrap (first account only)
 
@@ -144,7 +155,11 @@ mvn -q exec:java "-Dexec.mainClass=com.smartslot.tools.ReadOnlyJdbcSmokeProbe" "
 **Phase 2** formally closed (2026-12-01; baseline **687**).
 **Phase 3** formally closed (2026-12-02; baseline **688** / users=1; 121/121 tests ×2).
 **Phase 4** formally accepted (commit `43a9cbc`).
-**Phase 5** officially closed (2026-12-04): operator managed IT **257/257** on baseline **883**; final offline **227/227**; dynamic layout GUI accepted — see [`docs/PHASE_5_FINAL_ENGINEERING_CLOSURE_REPORT.md`](docs/PHASE_5_FINAL_ENGINEERING_CLOSURE_REPORT.md). Phase 6 not started.
+**Phase 5** officially closed (2026-12-04): operator managed IT **257/257** on baseline **883** — see [`docs/PHASE_5_FINAL_ENGINEERING_CLOSURE_REPORT.md`](docs/PHASE_5_FINAL_ENGINEERING_CLOSURE_REPORT.md).
+
+**Phases 6 and 7** formally closed (2026-12-05): conflict repairs, leaves/substitutes, DPAPI startup, launcher; Surefire **290** + Failsafe **40** = **330**; managed **883** `COMPARE_OK` — see [`docs/PHASE_7_FINAL_LIVE_ACCEPTANCE_REPORT.md`](docs/PHASE_7_FINAL_LIVE_ACCEPTANCE_REPORT.md) and [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md).
+
+**Phase 8** (submission pack) — plan only: [`docs/PHASE_8_HANDOVER.md`](docs/PHASE_8_HANDOVER.md). First demonstration: **2026-12-07**.
 
 
 ## Roadmap
@@ -163,7 +178,11 @@ See [`docs/DEVELOPMENT_ROADMAP.md`](docs/DEVELOPMENT_ROADMAP.md).
 | [PHASE_3_FINAL_ACCEPTANCE_REPORT.md](docs/PHASE_3_FINAL_ACCEPTANCE_REPORT.md) | Phase 3 acceptance |
 | [PHASE_4_FINAL_CLOSURE_REPORT.md](docs/PHASE_4_FINAL_CLOSURE_REPORT.md) | Phase 4 closure |
 | [PHASE_5_FINAL_ENGINEERING_CLOSURE_REPORT.md](docs/PHASE_5_FINAL_ENGINEERING_CLOSURE_REPORT.md) | Phase 5 closure / FlatLaf fix |
-| [PHASE_6_HANDOVER.md](docs/PHASE_6_HANDOVER.md) | Phase 6 handoff (do not start until authorized) |
+| [PHASE_6_FINAL_CLOSURE_REPORT.md](docs/PHASE_6_FINAL_CLOSURE_REPORT.md) | Phase 6 engineering closure |
+| [PHASE_7_FINAL_LIVE_ACCEPTANCE_REPORT.md](docs/PHASE_7_FINAL_LIVE_ACCEPTANCE_REPORT.md) | Phase 7 live IT + fingerprint acceptance |
+| [FIRST_DEMONSTRATION_READINESS_CHECKLIST.md](docs/FIRST_DEMONSTRATION_READINESS_CHECKLIST.md) | 7 December demo sequence |
+| [PHASE_8_HANDOVER.md](docs/PHASE_8_HANDOVER.md) | Phase 8 plan only (not started) |
+| [SMARTSLOT_STARTUP_AND_CONFIGURATION_GUIDE.md](docs/SMARTSLOT_STARTUP_AND_CONFIGURATION_GUIDE.md) | DPAPI startup / launcher |
 | [ADMIN_BOOTSTRAP_GUIDE.md](docs/ADMIN_BOOTSTRAP_GUIDE.md) | First-admin bootstrap |
 | [UI_UX_DESIGN.md](docs/UI_UX_DESIGN.md) | UI guidelines |
 | [TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md) | Testing |
@@ -172,14 +191,14 @@ See [`docs/DEVELOPMENT_ROADMAP.md`](docs/DEVELOPMENT_ROADMAP.md).
 
 ## Known Limitations
 
-- Phase 6+ activation / ranked repair / substitutes / parallel comparison / Simulated Annealing not started
-- Packaged JAR is thin (use `mvn exec:java`); Maven Ctrl+C ≠ GUI lifecycle shutdown
+- Ranked repairs are what-if / non-persisting; timetable activation and persistent repair apply are deferred
+- Operational substitute persistence has no dedicated Failsafe suite (offline + GUI accepted; demonstration fixtures are in-memory)
+- Simulated annealing, Reports PDF, undo/redo, exam seating deferred
+- Packaged JAR is thin (prefer `.\Start-SmartSlot.ps1` / `mvn exec:java`); Maven Ctrl+C ≠ GUI lifecycle shutdown
 - Login throttle is process-local only
-- Composite self-FK limitation (`FK_DIAGNOSTIC_RESULT=ACCEPTED`); DAO parent consistency does not cover direct SQL (**ADR-025** temporary mitigation)
-- Ancestry-cycle validation and academic-term immutability required before user-facing timetable versioning
+- Composite self-FK limitation (`FK_DIAGNOSTIC_RESULT=ACCEPTED`); DAO parent consistency does not cover direct SQL (**ADR-025**)
 - Application-level duplicate-draft protection does not stop raw SQL inserts
 - Deferred polish: `PasswordFieldPanel` still uses deprecated `JPasswordField.getText()` for caret length after show/hide
-- Failsafe may warn that `smartslot.it.dataset*` system properties are set twice (CLI `-D` plus pom `systemPropertyVariables` forwarding); harmless; do not change IT infrastructure unless needed
 
 
 ## UNRELATED_COHOSTED_APP Notice

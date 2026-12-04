@@ -232,6 +232,10 @@ class TimetableGenerationPanelEdtTest {
         JdbcFacultySubjectDao facultySubjectDao = new JdbcFacultySubjectDao();
         JdbcFacultyAvailabilityDao availabilityDao = new JdbcFacultyAvailabilityDao();
         JdbcTeachingRequirementDao requirementDao = new JdbcTeachingRequirementDao();
+        com.smartslot.dao.jdbc.JdbcFacultyLeaveDao leaveDao = new com.smartslot.dao.jdbc.JdbcFacultyLeaveDao();
+        com.smartslot.dao.jdbc.JdbcSubstitutionDao substitutionDao = new com.smartslot.dao.jdbc.JdbcSubstitutionDao();
+        com.smartslot.dao.jdbc.JdbcTimetableDao timetableDao = new com.smartslot.dao.jdbc.JdbcTimetableDao();
+        com.smartslot.dao.jdbc.JdbcTimetableEntryDao entryDao = new com.smartslot.dao.jdbc.JdbcTimetableEntryDao();
         return new AcademicServices(
                 sessions,
                 new WorkingTermContext(),
@@ -249,7 +253,21 @@ class TimetableGenerationPanelEdtTest {
                         facultyDao, facultySubjectDao, dependencyDao),
                 new SchedulingReadinessService(
                         tm, termDao, requirementDao, batchDao, subjectDao, facultyDao,
-                        facultySubjectDao, roomDao, timeSlotDao, availabilityDao, clock));
+                        facultySubjectDao, roomDao, timeSlotDao, availabilityDao, clock),
+                new com.smartslot.service.FacultyLeaveService(
+                        tm, sessions, leaveDao, facultyDao, timeSlotDao),
+                new com.smartslot.service.SubstitutionService(
+                        tm,
+                        sessions,
+                        leaveDao,
+                        substitutionDao,
+                        timetableDao,
+                        entryDao,
+                        facultyDao,
+                        facultySubjectDao,
+                        availabilityDao,
+                        termDao,
+                        timeSlotDao));
     }
 
     private static com.smartslot.db.ConnectionProvider stubConnectionProvider() {

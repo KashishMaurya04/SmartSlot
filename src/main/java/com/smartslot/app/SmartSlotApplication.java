@@ -2,25 +2,28 @@ package com.smartslot.app;
 
 import com.formdev.flatlaf.FlatLightLaf;
 import com.smartslot.config.AppConfig;
+import com.smartslot.config.AppConfigResolver;
+import com.smartslot.config.ResolvedAppConfig;
 import com.smartslot.controller.DesktopApplicationController;
+import com.smartslot.db.DatabaseConnectionMessages;
+import com.smartslot.db.DatabaseStartupVerifier;
+import com.smartslot.ui.auth.DatabaseSetupDialog;
 import com.smartslot.ui.theme.UiTheme;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * SmartSlot application entry point — launches the login experience on the EDT.
  * <p>
- * No JDBC connection is opened until authentication or dashboard work requires it.
- * Administrator accounts are never auto-created; use {@code AdminBootstrap} with authorization.
+ * Configuration precedence: explicit {@code SMARTSLOT_DB_*} environment variables, otherwise
+ * the per-user local store under {@code %LOCALAPPDATA%\\SmartSlot} (password via Windows DPAPI).
+ * Incomplete explicit environment configuration never falls back to the local store.
  * <p>
- * Preferred launch (standalone JVM, clean process exit):
- * {@code java -jar target/smartslot-0.1.0-SNAPSHOT.jar}
- * <p>
- * {@code mvn exec:java} returns from {@code main} while the EDT keeps running; Maven then waits on
- * non-daemon Swing/SwingWorker threads. Prefer the jar launcher for normal desktop use.
+ * Preferred launch: {@code .\\Start-SmartSlot.ps1} or {@code mvn -q exec:java}.
  */
 public final class SmartSlotApplication {
 
@@ -31,16 +34,33 @@ public final class SmartSlotApplication {
 
     public static void main(String[] args) {
         try {
-            AppConfig config = AppConfig.fromEnvironment();
-            log.info("Starting {} {}", AppConfig.APP_NAME, AppConfig.APP_VERSION);
-            log.info("Database config complete: {}", config.isDatabaseConfigComplete());
-
             if (!FlatLightLaf.setup()) {
                 log.warn("FlatLaf setup returned false; continuing with current Look and Feel");
             }
 
+            AppConfigResolver resolver = AppConfigResolver.createDefault();
+            AtomicReference<AppConfig> configRef = new AtomicReference<>();
+
+            SwingUtilities.invokeAndWait(() -> {
+                UiTheme.applyFlatLafDefaults();
+                AppConfig config = ensureUsableConfiguration(resolver);
+                configRef.set(config);
+            });
+
+            AppConfig config = configRef.get();
+            if (config == null || !config.isDatabaseConfigComplete()) {
+                log.error("Startup aborted: database configuration incomplete");
+                System.err.println(DatabaseConnectionMessages.CONFIGURATION_MISSING);
+                System.exit(1);
+                return;
+            }
+
+            log.info("Starting {} {}", AppConfig.APP_NAME, AppConfig.APP_VERSION);
+            log.info("Database config complete: {} source resolved before ApplicationContext", true);
+
             ApplicationContext context = new ApplicationContext(config);
-            DesktopApplicationController controller = new DesktopApplicationController(context);
+            DesktopApplicationController controller =
+                    new DesktopApplicationController(context, resolver.localRepository());
 
             SwingUtilities.invokeLater(() -> {
                 try {
@@ -62,5 +82,67 @@ public final class SmartSlotApplication {
             System.err.println("SmartSlot failed to start. See logs for details.");
             System.exit(1);
         }
+    }
+
+    /**
+     * Resolves configuration, offers setup/recovery UI when needed, and verifies connectivity.
+     */
+    static AppConfig ensureUsableConfiguration(AppConfigResolver resolver) {
+        ResolvedAppConfig resolved = resolver.resolve();
+        AppConfig config = resolved.config();
+
+        if (resolved.source() == com.smartslot.config.ConfigSource.ENVIRONMENT
+                && !config.isDatabaseConfigComplete()) {
+            JOptionPane.showMessageDialog(
+                    null,
+                    DatabaseConnectionMessages.CONFIGURATION_INCOMPLETE
+                            + "\nExplicit SMARTSLOT_DB_* environment variables are set; "
+                            + "local saved credentials will not be used as a fallback.\n"
+                            + "Fix the environment variables or unset them to use Database settings.",
+                    AppConfig.APP_NAME,
+                    JOptionPane.ERROR_MESSAGE);
+            return config;
+        }
+
+        if (!config.isDatabaseConfigComplete()) {
+            DatabaseSetupDialog.SetupResult setup =
+                    DatabaseSetupDialog.showForStartup(resolver.localRepository());
+            if (!setup.saved() || setup.config() == null) {
+                return AppConfig.of(AppConfig.DEFAULT_DB_URL, "smartslot_app", null);
+            }
+            config = setup.config();
+        }
+
+        DatabaseStartupVerifier.StartupVerificationResult verification =
+                DatabaseStartupVerifier.verify(config);
+        if (verification.healthy()) {
+            log.info("Startup database verification succeeded: {}", verification.userMessage());
+            return config;
+        }
+
+        log.warn("Startup database verification failed: {}", verification.userMessage());
+        int choice = JOptionPane.showOptionDialog(
+                null,
+                verification.userMessage()
+                        + "\n\nOpen Database settings to correct the connection?",
+                AppConfig.APP_NAME + " — Database unavailable",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE,
+                null,
+                new Object[]{"Database settings", "Exit"},
+                "Database settings");
+        if (choice != 0) {
+            return AppConfig.of(AppConfig.DEFAULT_DB_URL, "smartslot_app", null);
+        }
+
+        DatabaseSetupDialog.SetupResult recovery =
+                DatabaseSetupDialog.showForStartup(resolver.localRepository());
+        if (recovery.saved() && recovery.config() != null) {
+            return recovery.config();
+        }
+
+        // Operator may have tested without saving while env is still incomplete.
+        ResolvedAppConfig afterRecovery = resolver.resolve();
+        return afterRecovery.config();
     }
 }

@@ -25,7 +25,9 @@ import com.smartslot.service.BatchService;
 import com.smartslot.service.DashboardService;
 import com.smartslot.service.DepartmentService;
 import com.smartslot.service.FacultyAvailabilityService;
+import com.smartslot.service.FacultyLeaveService;
 import com.smartslot.service.FacultyService;
+import com.smartslot.service.SubstitutionService;
 import com.smartslot.service.QualificationService;
 import com.smartslot.service.RoomService;
 import com.smartslot.service.SchedulingReadinessService;
@@ -111,6 +113,24 @@ public final class ApplicationContext {
             SchedulingReadinessService readinessService = new SchedulingReadinessService(
                     tm, academicTermDao, teachingRequirementDao, batchDao, subjectDao, facultyDao,
                     facultySubjectDao, roomDao, timeSlotDao, availabilityDao, clock);
+            FacultyLeaveService facultyLeaveService = new FacultyLeaveService(
+                    tm,
+                    sessionManager,
+                    persistenceFactory.facultyLeaveDao(),
+                    facultyDao,
+                    timeSlotDao);
+            SubstitutionService substitutionService = new SubstitutionService(
+                    tm,
+                    sessionManager,
+                    persistenceFactory.facultyLeaveDao(),
+                    persistenceFactory.substitutionDao(),
+                    persistenceFactory.timetableDao(),
+                    persistenceFactory.timetableEntryDao(),
+                    facultyDao,
+                    facultySubjectDao,
+                    availabilityDao,
+                    academicTermDao,
+                    timeSlotDao);
 
             this.academicServices = new AcademicServices(
                     sessionManager,
@@ -125,7 +145,9 @@ public final class ApplicationContext {
                     qualificationService,
                     availabilityService,
                     teachingRequirementService,
-                    readinessService);
+                    readinessService,
+                    facultyLeaveService,
+                    substitutionService);
             this.timetableSchedulingService = new TimetableSchedulingService(
                     tm,
                     sessionManager,

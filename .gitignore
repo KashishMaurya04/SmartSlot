@@ -32,6 +32,7 @@ credentials/
 *.credentials
 db.properties
 application-local.properties
+*.dpapi
 
 # IDE
 .idea/

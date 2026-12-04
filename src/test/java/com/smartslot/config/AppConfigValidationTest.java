@@ -23,7 +23,7 @@ class AppConfigValidationTest {
     void requireComplete_failsWhenPasswordMissing() {
         AppConfig config = AppConfig.of(AppConfig.DEFAULT_DB_URL, "smartslot_app", null);
         ConfigurationException ex = assertThrows(ConfigurationException.class, config::requireCompleteDatabaseConfig);
-        assertTrue(ex.getMessage().contains("SMARTSLOT_DB_PASSWORD"));
+        assertTrue(ex.getMessage().toLowerCase().contains("password"));
         assertFalse(ex.getMessage().toLowerCase().contains("secret"));
     }
 

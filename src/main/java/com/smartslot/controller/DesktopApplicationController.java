@@ -2,6 +2,10 @@ package com.smartslot.controller;
 
 import com.smartslot.app.ApplicationContext;
 import com.smartslot.app.ApplicationLifecycle;
+import com.smartslot.config.AppConfig;
+import com.smartslot.config.LocalDatabaseConfigRepository;
+import com.smartslot.db.DatabaseConnectionMessages;
+import com.smartslot.db.DatabaseStartupVerifier;
 import com.smartslot.db.JdbcFailureDiagnostics;
 import com.smartslot.dto.AuthenticatedUser;
 import com.smartslot.dto.DashboardSnapshot;
@@ -10,6 +14,7 @@ import com.smartslot.exception.ConfigurationException;
 import com.smartslot.exception.PersistenceException;
 import com.smartslot.security.PasswordHasher;
 import com.smartslot.service.AuthenticationService;
+import com.smartslot.ui.auth.DatabaseSetupDialog;
 import com.smartslot.ui.auth.LoginFrame;
 import com.smartslot.ui.dashboard.DashboardPanel;
 import com.smartslot.ui.dashboard.DashboardViewModel;
@@ -36,14 +41,25 @@ public final class DesktopApplicationController {
 
     private static final Logger log = LoggerFactory.getLogger(DesktopApplicationController.class);
 
-    private final ApplicationContext context;
+    private final AtomicReference<ApplicationContext> contextRef;
+    private final LocalDatabaseConfigRepository localRepository;
     private final AtomicReference<LoginFrame> loginFrame = new AtomicReference<>();
     private final AtomicReference<MainShellFrame> shellFrame = new AtomicReference<>();
     private final AtomicReference<DashboardPanel> dashboardPanel = new AtomicReference<>();
     private volatile long activeSessionGeneration;
 
     public DesktopApplicationController(ApplicationContext context) {
-        this.context = context;
+        this(context, null);
+    }
+
+    public DesktopApplicationController(
+            ApplicationContext context, LocalDatabaseConfigRepository localRepository) {
+        this.contextRef = new AtomicReference<>(context);
+        this.localRepository = localRepository;
+    }
+
+    private ApplicationContext context() {
+        return contextRef.get();
     }
 
     public void start() {
@@ -69,11 +85,11 @@ public final class DesktopApplicationController {
                 SwingWorker<AuthenticatedUser, Void> worker = new SwingWorker<>() {
                     @Override
                     protected AuthenticatedUser doInBackground() {
-                        if (!context.isDatabaseConfigured()) {
-                            throw new ConfigurationException(
-                                    "Database configuration is incomplete. Set SMARTSLOT_DB_* environment variables.");
+                        ApplicationContext ctx = context();
+                        if (!ctx.isDatabaseConfigured()) {
+                            throw new ConfigurationException(DatabaseConnectionMessages.CONFIGURATION_MISSING);
                         }
-                        return context.getAuthenticationService().authenticate(username, password);
+                        return ctx.getAuthenticationService().authenticate(username, password);
                     }
 
                     @Override
@@ -84,7 +100,7 @@ public final class DesktopApplicationController {
                                 return;
                             }
                             AuthenticatedUser user = get();
-                            long generation = context.getSessionManager().establish(user);
+                            long generation = context().getSessionManager().establish(user);
                             activeSessionGeneration = generation;
                             try {
                                 openShell(user, generation);
@@ -92,9 +108,9 @@ public final class DesktopApplicationController {
                             } catch (RuntimeException shellEx) {
                                 log.error("Workspace open failed after successful authentication", shellEx);
                                 logUnexpectedAuthFailure("shell-open", shellEx);
-                                context.getSessionManager().clear();
-                                context.getWorkingTermContext().clear();
-                                activeSessionGeneration = context.getSessionManager().currentGeneration();
+                                context().getSessionManager().clear();
+                                context().getWorkingTermContext().clear();
+                                activeSessionGeneration = context().getSessionManager().currentGeneration();
                                 UiWorkers.cancelAll();
                                 UiWorkers.resumeAccepting();
                                 callback.onFailure(
@@ -121,23 +137,25 @@ public final class DesktopApplicationController {
                 SwingWorker<Status, Void> worker = new SwingWorker<>() {
                     @Override
                     protected Status doInBackground() {
-                        if (!context.isDatabaseConfigured()) {
-                            return new Status("Database credentials are not configured.", false);
+                        ApplicationContext ctx = context();
+                        if (!ctx.isDatabaseConfigured()) {
+                            return new Status(DatabaseConnectionMessages.CONFIGURATION_MISSING, false);
                         }
-                        try {
-                            var health = context.getPersistenceFactory().getHealthCheck().check();
-                            if (!health.isHealthy()) {
-                                return new Status("Database unreachable or unhealthy.", false);
+                        DatabaseStartupVerifier.StartupVerificationResult verification =
+                                DatabaseStartupVerifier.verify(ctx.getConfig());
+                        if (!verification.healthy()) {
+                            String message = verification.userMessage();
+                            if (verification.diagnostics() != null) {
+                                message = DatabaseConnectionMessages.withDiagnostics(
+                                        message, verification.diagnostics());
                             }
-                            boolean hasAdmin = context.getAuthenticationService().hasAnyAdministrator();
-                            String msg = hasAdmin
-                                    ? "Connected to " + health.databaseName()
-                                    : "Connected — no administrator account yet. Run AdminBootstrap.";
-                            return new Status(msg, true);
-                        } catch (Exception ex) {
-                            log.warn("Database status check failed: {}", ex.toString());
-                            return new Status("Database check failed.", false);
+                            return new Status(message, false);
                         }
+                        boolean hasAdmin = ctx.getAuthenticationService().hasAnyAdministrator();
+                        String msg = hasAdmin
+                                ? verification.userMessage()
+                                : "Connected — no administrator account yet. Run AdminBootstrap.";
+                        return new Status(msg, true);
                     }
 
                     @Override
@@ -149,17 +167,45 @@ public final class DesktopApplicationController {
                             Status status = get();
                             callback.onResult(status.message(), status.healthy());
                         } catch (Exception ex) {
-                            callback.onResult("Database check failed.", false);
+                            callback.onResult(DatabaseConnectionMessages.UNEXPECTED, false);
                         }
                     }
                 };
                 UiWorkers.trackAndExecute(worker);
             }
-        }, () -> ApplicationLifecycle.shutdown(context, 0));
+
+            @Override
+            public void openDatabaseSettings(LoginFrame.DatabaseSettingsCallback callback) {
+                if (localRepository == null) {
+                    callback.onClosed(false);
+                    return;
+                }
+                DatabaseSetupDialog dialog = new DatabaseSetupDialog(loginFrame.get(), localRepository);
+                DatabaseSetupDialog.SetupResult setup = dialog.showModal();
+                if (setup.saved() && setup.config() != null) {
+                    replaceDatabaseContext(setup.config());
+                    callback.onClosed(true);
+                } else {
+                    callback.onClosed(false);
+                }
+            }
+        }, () -> ApplicationLifecycle.shutdown(context(), 0));
         loginFrame.set(frame);
         frame.setVisible(true);
         frame.refreshDatabaseStatus();
         frame.focusUsername();
+    }
+
+    private void replaceDatabaseContext(AppConfig config) {
+        ApplicationContext previous = context();
+        ApplicationContext replacement = new ApplicationContext(config);
+        contextRef.set(replacement);
+        log.info("ApplicationContext rebuilt after database settings update (complete={})",
+                replacement.isDatabaseConfigured());
+        // Previous context holds no pooled connections; session was not authenticated on login screen.
+        if (previous.getSessionManager().isAuthenticated()) {
+            previous.getSessionManager().clear();
+        }
     }
 
     private void openShell(AuthenticatedUser user, long generation) {
@@ -174,9 +220,9 @@ public final class DesktopApplicationController {
 
             stage = "academic-modules";
             Map<String, JPanel> academicModules = AcademicModuleFactory.createAll(
-                    context.getAcademicServices(),
-                    context.getTimetableSchedulingService(),
-                    context.getClock(),
+                    context().getAcademicServices(),
+                    context().getTimetableSchedulingService(),
+                    context().getClock(),
                     () -> refreshDashboard(generation));
 
             stage = "main-shell-frame";
@@ -186,10 +232,9 @@ public final class DesktopApplicationController {
                     () -> refreshDashboard(generation),
                     () -> panel,
                     academicModules,
-                    () -> ApplicationLifecycle.shutdown(context, 0));
+                    () -> ApplicationLifecycle.shutdown(context(), 0));
 
             stage = "dispose-login";
-            // Dispose login only after the shell is constructed successfully.
             LoginFrame login = loginFrame.getAndSet(null);
             if (login != null) {
                 login.setVisible(false);
@@ -216,14 +261,14 @@ public final class DesktopApplicationController {
         SwingWorker<DashboardSnapshot, Void> worker = new SwingWorker<>() {
             @Override
             protected DashboardSnapshot doInBackground() {
-                return context.getDashboardService().loadDashboard();
+                return context().getDashboardService().loadDashboard();
             }
 
             @Override
             protected void done() {
                 if (isCancelled()
-                        || !context.getSessionManager().isCurrentGeneration(generation)
-                        || !context.getSessionManager().isAuthenticated()) {
+                        || !context().getSessionManager().isCurrentGeneration(generation)
+                        || !context().getSessionManager().isAuthenticated()) {
                     return;
                 }
                 MainShellFrame shell = shellFrame.get();
@@ -253,11 +298,11 @@ public final class DesktopApplicationController {
     }
 
     private void logout(long generation) {
-        if (!context.getSessionManager().isCurrentGeneration(generation)) {
+        if (!context().getSessionManager().isCurrentGeneration(generation)) {
             return;
         }
-        ApplicationLifecycle.prepareForRelogin(context.getSessionManager(), context.getWorkingTermContext());
-        activeSessionGeneration = context.getSessionManager().currentGeneration();
+        ApplicationLifecycle.prepareForRelogin(context().getSessionManager(), context().getWorkingTermContext());
+        activeSessionGeneration = context().getSessionManager().currentGeneration();
         MainShellFrame shell = shellFrame.getAndSet(null);
         if (shell != null) {
             shell.disposeShellSafely();
@@ -322,6 +367,9 @@ public final class DesktopApplicationController {
             return cause.getMessage() == null || cause.getMessage().isBlank()
                     ? AuthenticationService.GENERIC_INVALID_CREDENTIALS
                     : cause.getMessage();
+        }
+        if (cause instanceof PersistenceException) {
+            return DatabaseConnectionMessages.fromThrowable(cause);
         }
         return AuthenticationService.GENERIC_INFRASTRUCTURE_FAILURE;
     }

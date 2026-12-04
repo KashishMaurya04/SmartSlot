@@ -5,6 +5,7 @@ import com.smartslot.ui.components.FormField;
 import com.smartslot.ui.components.LoadingPanel;
 import com.smartslot.ui.components.PasswordFieldPanel;
 import com.smartslot.ui.components.PrimaryButton;
+import com.smartslot.ui.components.SecondaryButton;
 import com.smartslot.ui.components.StatusIndicator;
 import com.smartslot.ui.theme.UiTheme;
 
@@ -46,10 +47,18 @@ public final class LoginFrame extends JFrame {
     void onResult(String message, boolean healthy);
   }
 
+  public interface DatabaseSettingsCallback {
+    void onClosed(boolean configurationChanged);
+  }
+
   public interface LoginActions {
     void authenticate(String username, char[] password, LoginCallback callback);
 
     void checkDatabaseStatus(StatusCallback callback);
+
+    default void openDatabaseSettings(DatabaseSettingsCallback callback) {
+      callback.onClosed(false);
+    }
   }
 
   private static final int FORM_WIDTH = 380;
@@ -61,6 +70,7 @@ public final class LoginFrame extends JFrame {
   private final JTextField usernameField;
   private final PasswordFieldPanel passwordPanel;
   private final PrimaryButton signInButton;
+  private final SecondaryButton databaseSettingsButton;
   private final JLabel messageLabel;
   private final StatusIndicator dbStatus;
   private final JPanel formCard;
@@ -94,6 +104,7 @@ public final class LoginFrame extends JFrame {
     FormField pwWrap = new FormField("Password", passwordPanel, false);
 
     signInButton = new PrimaryButton("Sign in");
+    databaseSettingsButton = new SecondaryButton("Database settings…");
     messageLabel = new JLabel(" ");
     messageLabel.setFont(UiTheme.font(12, Font.PLAIN));
     messageLabel.setVerticalAlignment(JLabel.TOP);
@@ -219,8 +230,12 @@ public final class LoginFrame extends JFrame {
     fields.add(pwWrap, c);
 
     c.gridy++;
-    c.insets = new Insets(0, 0, 10, 0);
+    c.insets = new Insets(0, 0, 8, 0);
     fields.add(signInButton, c);
+
+    c.gridy++;
+    c.insets = new Insets(0, 0, 10, 0);
+    fields.add(databaseSettingsButton, c);
 
     c.gridy++;
     c.weighty = 0;
@@ -232,6 +247,7 @@ public final class LoginFrame extends JFrame {
 
   private void wireEvents() {
     signInButton.addActionListener(e -> submitLogin());
+    databaseSettingsButton.addActionListener(e -> openDatabaseSettings());
     KeyAdapter enterKey =
         new KeyAdapter() {
           @Override
@@ -320,6 +336,7 @@ public final class LoginFrame extends JFrame {
   public void setAuthenticating(boolean authenticating) {
     this.authenticating = authenticating;
     signInButton.setEnabled(!authenticating);
+    databaseSettingsButton.setEnabled(!authenticating);
     usernameField.setEnabled(!authenticating);
     passwordPanel.setEnabled(!authenticating);
     if (authenticating) {
@@ -329,6 +346,21 @@ public final class LoginFrame extends JFrame {
       loadingPanel.stop();
       formLayout.show(formCard, "form");
     }
+  }
+
+  private void openDatabaseSettings() {
+    if (authenticating) {
+      return;
+    }
+    actions.openDatabaseSettings(
+        changed ->
+            SwingUtilities.invokeLater(
+                () -> {
+                  if (changed) {
+                    showMessage("Database configuration updated.", false);
+                    refreshDatabaseStatus();
+                  }
+                }));
   }
 
   public void setDatabaseStatus(String message, boolean healthy) {

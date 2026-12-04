@@ -107,6 +107,16 @@ Provide confidence that business rules, scheduling constraints, and security-sen
 
 Map FR/NFR IDs from `SRS.md` to test classes as features are implemented. Update this matrix each phase in `PROJECT_STATUS.md`.
 
+## Phase 6 offline focus (2026-12-04)
+
+| Area | Test classes |
+|---|---|
+| Repair / diagnosis | `RankedRepairEngineTest`, `ConflictAnalysisPanelSyncTest` |
+| Leave / substitution | `LeaveImpactAnalyzerTest`, `SubstituteCandidateFinderTest`, `FacultyLeaveServiceTest` |
+| Optimize / parallel | `LocalSearchOptimizerTest`, `ParallelAlgorithmComparatorTest` |
+
+Full-suite count: run `mvn clean verify` and record Maven output (Phase 5 exit **227/227**; Phase 6 delta pending final run). Managed **883** procedure: `docs/PHASE_6_OPERATOR_MANAGED_IT_PROCEDURE.md`.
+
 ## Representative Cases
 
 | Case | Type | Expected |

@@ -58,6 +58,18 @@
             </exclusions>
         </dependency>
 
+        <!-- Windows DPAPI for local credential protection (desktop config store) -->
+        <dependency>
+            <groupId>net.java.dev.jna</groupId>
+            <artifactId>jna</artifactId>
+            <version>5.17.0</version>
+        </dependency>
+        <dependency>
+            <groupId>net.java.dev.jna</groupId>
+            <artifactId>jna-platform</artifactId>
+            <version>5.17.0</version>
+        </dependency>
+
         <!-- Logging facade + lightweight console implementation -->
         <dependency>
             <groupId>org.slf4j</groupId>

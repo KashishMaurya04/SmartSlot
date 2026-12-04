@@ -92,12 +92,43 @@ public final class SchedulingResultFormatter {
     public static String formatComparison(
             TimetableSchedulingService.ComparisonResult cmp,
             TimetableSchedulingService.PreparedRun prep) {
-        return "=== GREEDY ===\n"
-                + formatResult(cmp.greedy(), prep, "Greedy")
-                + "\n\n=== BACKTRACKING ===\n"
-                + formatResult(cmp.backtracking(), prep, "Backtracking")
-                + "\n\nNote: Completeness, quality, and hard violations are separate metrics. "
-                + "Search rollbacks count recursive occupancy undos, not only failed branches. "
-                + "Backtracking is not automatically higher quality than Greedy — select the result to preview and save.";
+        StringBuilder sb = new StringBuilder();
+        if (cmp.parallel()) {
+            sb.append("Mode: PARALLEL comparison\n");
+            sb.append("Wall-clock: ").append(cmp.wallClockMs()).append(" ms");
+            if (cmp.greedyTaskMs() != null) {
+                sb.append(" · Greedy task: ").append(cmp.greedyTaskMs()).append(" ms");
+            }
+            if (cmp.backtrackingTaskMs() != null) {
+                sb.append(" · Backtracking task: ").append(cmp.backtrackingTaskMs()).append(" ms");
+            }
+            sb.append("\nParallel wall-clock is not guaranteed to beat sequential on every machine.\n\n");
+        } else {
+            sb.append("Mode: SEQUENTIAL comparison");
+            if (cmp.wallClockMs() >= 0) {
+                sb.append(" · Wall-clock: ").append(cmp.wallClockMs()).append(" ms");
+            }
+            sb.append("\n\n");
+        }
+        sb.append("=== GREEDY ===\n");
+        if (cmp.greedyError() != null) {
+            sb.append("FAILED: ").append(cmp.greedyError()).append('\n');
+        } else if (cmp.greedy() == null) {
+            sb.append("No result.\n");
+        } else {
+            sb.append(formatResult(cmp.greedy(), prep, "Greedy"));
+        }
+        sb.append("\n\n=== BACKTRACKING ===\n");
+        if (cmp.backtrackingError() != null) {
+            sb.append("FAILED: ").append(cmp.backtrackingError()).append('\n');
+        } else if (cmp.backtracking() == null) {
+            sb.append("No result.\n");
+        } else {
+            sb.append(formatResult(cmp.backtracking(), prep, "Backtracking"));
+        }
+        sb.append("\n\nNote: Completeness, quality, and hard violations are separate metrics. ")
+                .append("Search rollbacks count recursive occupancy undos, not only failed branches. ")
+                .append("Backtracking is not automatically higher quality than Greedy — select the result to preview and save.");
+        return sb.toString();
     }
 }

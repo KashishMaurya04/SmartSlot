@@ -14,6 +14,7 @@ import com.smartslot.scheduler.model.SessionOccurrence;
 import com.smartslot.scheduler.model.SolverMetrics;
 import com.smartslot.scheduler.model.SolverOutcome;
 import com.smartslot.scheduler.model.UnscheduledSession;
+import com.smartslot.scheduler.scoring.QualityAwareCandidateOrdering;
 import com.smartslot.scheduler.scoring.QualityScorer;
 import com.smartslot.scheduler.validation.IndependentScheduleValidator;
 
@@ -36,6 +37,7 @@ public final class BacktrackingScheduler implements SchedulingAlgorithm {
     private boolean cancelled;
     private long timeoutAt;
     private CancellationToken token;
+    private boolean qualityAware;
     private List<ScheduledAssignment> bestAssignments = List.of();
     private int bestCount;
 
@@ -54,6 +56,7 @@ public final class BacktrackingScheduler implements SchedulingAlgorithm {
         backtracks = 0;
         timedOut = false;
         cancelled = false;
+        qualityAware = configuration.qualityAwareCandidateOrdering();
         bestAssignments = List.of();
         bestCount = 0;
 
@@ -148,6 +151,9 @@ public final class BacktrackingScheduler implements SchedulingAlgorithm {
         if (options.isEmpty()) {
             rememberBest(current);
             return Stop.EXHAUSTED;
+        }
+        if (qualityAware) {
+            options = QualityAwareCandidateOrdering.order(problem, current, options);
         }
         List<SessionOccurrence> rest = new ArrayList<>(remaining);
         rest.remove(next);

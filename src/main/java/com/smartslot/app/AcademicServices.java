@@ -4,7 +4,9 @@ import com.smartslot.service.AcademicTermService;
 import com.smartslot.service.BatchService;
 import com.smartslot.service.DepartmentService;
 import com.smartslot.service.FacultyAvailabilityService;
+import com.smartslot.service.FacultyLeaveService;
 import com.smartslot.service.FacultyService;
+import com.smartslot.service.SubstitutionService;
 import com.smartslot.service.QualificationService;
 import com.smartslot.service.RoomService;
 import com.smartslot.service.SchedulingReadinessService;
@@ -32,6 +34,8 @@ public final class AcademicServices {
     private final FacultyAvailabilityService facultyAvailabilityService;
     private final TeachingRequirementService teachingRequirementService;
     private final SchedulingReadinessService schedulingReadinessService;
+    private final FacultyLeaveService facultyLeaveService;
+    private final SubstitutionService substitutionService;
 
     public AcademicServices(
             SessionManager sessionManager,
@@ -46,7 +50,9 @@ public final class AcademicServices {
             QualificationService qualificationService,
             FacultyAvailabilityService facultyAvailabilityService,
             TeachingRequirementService teachingRequirementService,
-            SchedulingReadinessService schedulingReadinessService) {
+            SchedulingReadinessService schedulingReadinessService,
+            FacultyLeaveService facultyLeaveService,
+            SubstitutionService substitutionService) {
         this.sessionManager = Objects.requireNonNull(sessionManager);
         this.workingTermContext = Objects.requireNonNull(workingTermContext);
         this.academicTermService = Objects.requireNonNull(academicTermService);
@@ -60,6 +66,8 @@ public final class AcademicServices {
         this.facultyAvailabilityService = Objects.requireNonNull(facultyAvailabilityService);
         this.teachingRequirementService = Objects.requireNonNull(teachingRequirementService);
         this.schedulingReadinessService = Objects.requireNonNull(schedulingReadinessService);
+        this.facultyLeaveService = Objects.requireNonNull(facultyLeaveService);
+        this.substitutionService = Objects.requireNonNull(substitutionService);
     }
 
     public SessionManager sessionManager() { return sessionManager; }
@@ -75,4 +83,6 @@ public final class AcademicServices {
     public FacultyAvailabilityService availability() { return facultyAvailabilityService; }
     public TeachingRequirementService teachingRequirements() { return teachingRequirementService; }
     public SchedulingReadinessService readiness() { return schedulingReadinessService; }
+    public FacultyLeaveService facultyLeaves() { return facultyLeaveService; }
+    public SubstitutionService substitutions() { return substitutionService; }
 }
