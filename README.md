@@ -180,7 +180,7 @@ mvn -q exec:java "-Dexec.mainClass=com.smartslot.tools.ReadOnlyJdbcSmokeProbe" "
 
 **Phases 6 and 7** formally closed (2026-12-05): conflict repairs, leaves/substitutes, DPAPI startup, launcher; Surefire **290** + Failsafe **40** = **330**; managed **883** `COMPARE_OK` — see [`docs/PHASE_7_FINAL_LIVE_ACCEPTANCE_REPORT.md`](docs/PHASE_7_FINAL_LIVE_ACCEPTANCE_REPORT.md) and [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md).
 
-**Phase 8** operator-accepted (2026-12-05): packaging + Reports 8.1/8.2; Surefire **313**; managed Failsafe **44**; `COMPARE_OK` **883**; freeze prepared — [`docs/PHASE_8_FINAL_CLOSURE_REPORT.md`](docs/PHASE_8_FINAL_CLOSURE_REPORT.md). First demonstration: **2026-12-07** — [`docs/FIRST_DEMONSTRATION_RUNBOOK.md`](docs/FIRST_DEMONSTRATION_RUNBOOK.md).
+**Phase 8** formally closed (2026-12-05): commit `99c5ce6`; Surefire **313**; managed Failsafe **44**; `COMPARE_OK` **883**; release frozen — [`docs/PHASE_8_FINAL_CLOSURE_REPORT.md`](docs/PHASE_8_FINAL_CLOSURE_REPORT.md). First demonstration: **2026-12-07** — [`docs/FIRST_DEMONSTRATION_RUNBOOK.md`](docs/FIRST_DEMONSTRATION_RUNBOOK.md).
 
 
 ## Roadmap

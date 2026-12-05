@@ -4,15 +4,19 @@ All notable changes to SmartSlot are documented in this file.
 
 ## [Unreleased]
 
-### Phase 8 final closure — operator acceptance and release freeze (2026-12-05, pending commit)
+### Phase 8 formally closed — release frozen (2026-12-05)
 
-- Operator accepted Phase 8.2 GUI (reports, CSV/PDF/print, packaged startup, HC07 fix)
-- Closure re-verify: Surefire **313/313**; `VERIFY_OK` **883**; package SHA-256 unchanged
-- Historical managed Failsafe **44/44** + `COMPARE_OK` retained (Phase 8.2 evidence)
-- Docs: `PHASE_8_FINAL_CLOSURE_REPORT.md`, `RELEASE_MANIFEST.md`, `RELEASE_FREEZE_POLICY.md`, `FIRST_DEMONSTRATION_RUNBOOK.md`
-- Demonstration freeze in force until 2026-12-07 demo (see freeze policy)
-- Verdict: `SMARTSLOT_PHASE_8_FINAL_ACCEPTANCE_COMPLETE_RELEASE_FREEZE_PREPARED_PENDING_COMMIT_APPROVAL`
-- Proposed commit: `feat: finalize SmartSlot release packaging, reporting and demonstration readiness`
+- Release commit `99c5ce6`: `feat: finalize SmartSlot release packaging, reporting and demonstration readiness` (70 files, +7307/−151)
+- Docs follow-up: `docs: record final SmartSlot release closure and verification`
+- Post-commit: Surefire **313/313**; `VERIFY_OK` **883**; package SHA-256 unchanged
+- Historical managed Failsafe **44/44** + `COMPARE_OK` retained
+- Demonstration freeze in force for 2026-12-07 (see `RELEASE_FREEZE_POLICY.md`)
+- Verdict: `SMARTSLOT_PHASE_0_TO_PHASE_8_FORMALLY_CLOSED_RELEASE_FROZEN_READY_FOR_FIRST_DEMONSTRATION`
+- **No push**
+
+### Phase 8 final closure — operator acceptance and release freeze (2026-12-05, superseded by formal close)
+
+- Operator accepted Phase 8.2 GUI; commit prepared then executed as `99c5ce6`
 
 ### Phase 8.2 final — Report correctness, UI and PDF remediation (2026-12-05, uncommitted)
 

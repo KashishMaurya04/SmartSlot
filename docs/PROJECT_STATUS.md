@@ -2,13 +2,20 @@
 
 ## Current phase
 
-**Phase 8 formally accepted by operator (2026-12-05). Release freeze prepared. Pending Git commit approval.**
+**Phases 0–8 formally closed (2026-12-05). Demonstration release frozen. Ready for first demonstration 2026-12-07.**
 
-First demonstration: **2026-12-07**.
+## Release commits
+
+| Commit | SHA | Message |
+|---|---|---|
+| Release | `99c5ce6` (`99c5ce694fc938e66ad71b54fbb11d6828c520d1`) | `feat: finalize SmartSlot release packaging, reporting and demonstration readiness` |
+| Docs follow-up | recorded immediately after release | `docs: record final SmartSlot release closure and verification` |
+
+Branch: `main` · Parent: `d685bc5` · **No remotes / no push**
 
 ## Last verification date
 
-2026-12-05 — Final closure: Surefire **313/313** (`mvn clean verify`); `VERIFY_OK` **883**; package `phase82-final` checksum unchanged.
+2026-12-05 — Post-commit: Surefire **313/313**; `VERIFY_OK` **883**; package `phase82-final` checksum unchanged.
 
 ## Preferred demonstration package
 
@@ -17,7 +24,7 @@ SHA-256: `776A5FCAC8BE9FC9C67AB2971D02B8AA134153EBE4F10D9209AFFB2D880419F6`
 
 ## Verdict
 
-**SMARTSLOT_PHASE_8_FINAL_ACCEPTANCE_COMPLETE_RELEASE_FREEZE_PREPARED_PENDING_COMMIT_APPROVAL**
+**SMARTSLOT_PHASE_0_TO_PHASE_8_FORMALLY_CLOSED_RELEASE_FROZEN_READY_FOR_FIRST_DEMONSTRATION**
 
 ## Evidence anchors
 

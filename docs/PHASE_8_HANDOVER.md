@@ -1,6 +1,7 @@
 # Phase 8 Handover
 
-**Status:** Operator-accepted 2026-12-05 — release freeze prepared; **pending Git commit approval**.
+**Status:** Formally closed 2026-12-05 — release frozen — ready for first demonstration.
+**Release commit:** `99c5ce6`
 **Closure report:** `docs/PHASE_8_FINAL_CLOSURE_REPORT.md`
 **Demonstration:** 2026-12-07 (runbook: `docs/FIRST_DEMONSTRATION_RUNBOOK.md`)
 
@@ -23,9 +24,8 @@ Preferred package: `dist\SmartSlot-0.1.0-SNAPSHOT-phase82-final\`
 
 ## Operator remaining work
 
-1. Approve the prepared Git commit (exclude dumps / `dist` / secrets)
-2. Morning of 7 December: follow `FIRST_DEMONSTRATION_RUNBOOK.md`
-3. Optional: push only if explicitly requested after commit
+1. Morning of 7 December: follow `FIRST_DEMONSTRATION_RUNBOOK.md`
+2. Optional: push only if explicitly requested (no remotes configured today)
 
 ---
 
