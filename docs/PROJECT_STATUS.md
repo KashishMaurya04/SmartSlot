@@ -9,7 +9,7 @@
 | Commit | SHA | Message |
 |---|---|---|
 | Release | `99c5ce6` (`99c5ce694fc938e66ad71b54fbb11d6828c520d1`) | `feat: finalize SmartSlot release packaging, reporting and demonstration readiness` |
-| Docs follow-up | $docsShort ($docsFull) | `docs: record final SmartSlot release closure and verification` |
+| Docs follow-up | `1c476e9` (`1c476e94e3791d34e75205411e60f48b421afae1`) + tip hash-record | `docs: record final SmartSlot release closure and verification` |
 
 Branch: `main` · Parent: `d685bc5` · **No remotes / no push**
 

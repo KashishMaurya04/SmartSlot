@@ -9,7 +9,7 @@
 | Kind | SHA (short) | Full SHA | Message |
 |---|---|---|---|
 | Release feature | `99c5ce6` | `99c5ce694fc938e66ad71b54fbb11d6828c520d1` | `feat: finalize SmartSlot release packaging, reporting and demonstration readiness` |
-| Docs follow-up | `1c476e9` | `1c476e94e3791d34e75205411e60f48b421afae1` | `docs: record final SmartSlot release closure and verification` |
+| Docs follow-up | `1c476e9` (+ tip hash-record commits) | `1c476e94e3791d34e75205411e60f48b421afae1` | `docs: record final SmartSlot release closure and verification` |
 
 Parent before release: `d685bc5`. Branch: `main`. **No push** (no remotes configured).
 
