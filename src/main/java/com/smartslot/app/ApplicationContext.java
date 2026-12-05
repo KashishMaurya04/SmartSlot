@@ -35,6 +35,7 @@ import com.smartslot.service.SubjectService;
 import com.smartslot.service.TeachingRequirementService;
 import com.smartslot.service.TimeSlotService;
 import com.smartslot.service.TimetableSchedulingService;
+import com.smartslot.service.report.ReportingService;
 import com.smartslot.session.SessionManager;
 import com.smartslot.session.WorkingTermContext;
 import com.smartslot.util.AppClock;
@@ -55,6 +56,7 @@ public final class ApplicationContext {
     private final AdminBootstrapService adminBootstrapService;
     private final AcademicServices academicServices;
     private final TimetableSchedulingService timetableSchedulingService;
+    private final ReportingService reportingService;
 
     public ApplicationContext(AppConfig config) {
         this.config = config;
@@ -157,6 +159,7 @@ public final class ApplicationContext {
                     persistenceFactory.timetableEntryDao(),
                     persistenceFactory.solverRunDao(),
                     clock);
+            this.reportingService = new ReportingService(this.academicServices, this.timetableSchedulingService);
         } else {
             this.persistenceFactory = null;
             this.authenticationService = null;
@@ -164,6 +167,7 @@ public final class ApplicationContext {
             this.adminBootstrapService = null;
             this.academicServices = null;
             this.timetableSchedulingService = null;
+            this.reportingService = null;
         }
     }
 
@@ -228,5 +232,12 @@ public final class ApplicationContext {
             throw new IllegalStateException("Database configuration is incomplete.");
         }
         return timetableSchedulingService;
+    }
+
+    public ReportingService getReportingService() {
+        if (reportingService == null) {
+            throw new IllegalStateException("Database configuration is incomplete.");
+        }
+        return reportingService;
     }
 }

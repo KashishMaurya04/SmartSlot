@@ -256,6 +256,13 @@ public final class TimetableSchedulingService {
         });
     }
 
+    /** Read-only solver-run history for the academic term (no mutations). */
+    public List<SolverRun> listSolverRuns(long termId) {
+        SessionGuard.requireAdministrator(sessionManager);
+        return transactionManager.executeInTransaction((TransactionCallback<List<SolverRun>>) c ->
+                List.copyOf(solverRunDao.findByTermId(c, termId)));
+    }
+
     public SavedTimetableDetail loadSavedTimetable(long timetableId) {
         SessionGuard.requireAdministrator(sessionManager);
         return transactionManager.executeInTransaction((TransactionCallback<SavedTimetableDetail>) c -> {

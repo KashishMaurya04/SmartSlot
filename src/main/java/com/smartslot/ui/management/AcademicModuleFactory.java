@@ -2,6 +2,8 @@ package com.smartslot.ui.management;
 
 import com.smartslot.app.AcademicServices;
 import com.smartslot.service.TimetableSchedulingService;
+import com.smartslot.service.report.ReportingService;
+import com.smartslot.ui.reports.ReportsPanel;
 import com.smartslot.ui.scheduling.ConflictAnalysisPanel;
 import com.smartslot.ui.scheduling.TimetableGenerationPanel;
 import com.smartslot.ui.shell.MainShellFrame;
@@ -25,19 +27,28 @@ public final class AcademicModuleFactory {
     }
 
     public static Map<String, JPanel> createAll(AcademicServices services, Runnable onDataChanged) {
-        return createAll(services, null, AppClock.system(), onDataChanged);
+        return createAll(services, null, null, AppClock.system(), onDataChanged);
     }
 
     public static Map<String, JPanel> createAll(
             AcademicServices services,
             TimetableSchedulingService schedulingService,
             Runnable onDataChanged) {
-        return createAll(services, schedulingService, AppClock.system(), onDataChanged);
+        return createAll(services, schedulingService, null, AppClock.system(), onDataChanged);
     }
 
     public static Map<String, JPanel> createAll(
             AcademicServices services,
             TimetableSchedulingService schedulingService,
+            AppClock clock,
+            Runnable onDataChanged) {
+        return createAll(services, schedulingService, null, clock, onDataChanged);
+    }
+
+    public static Map<String, JPanel> createAll(
+            AcademicServices services,
+            TimetableSchedulingService schedulingService,
+            ReportingService reportingService,
             AppClock clock,
             Runnable onDataChanged) {
         Objects.requireNonNull(services, "services");
@@ -96,6 +107,10 @@ public final class AcademicModuleFactory {
                         return panel == null ? null : panel.lastProblem();
                     },
                     services.sessionManager()));
+        }
+        if (reportingService != null && schedulingService != null) {
+            put(modules, MainShellFrame.MODULE_REPORTS,
+                    () -> new ReportsPanel(services, schedulingService, reportingService));
         }
         return modules;
     }

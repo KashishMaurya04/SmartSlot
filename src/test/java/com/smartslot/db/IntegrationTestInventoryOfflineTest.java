@@ -25,6 +25,8 @@ class IntegrationTestInventoryOfflineTest {
             "DatabaseSafetyGuardIT",
             "Phase4AcademicCrudIT",
             "Phase5SchedulingIT",
+            "Phase81ReportingIT",
+            "Phase82ReportingCorrectnessIT",
             "SchedulingSnapshotIT",
             "SecurityVerificationIT",
             "TransactionManagerIT");

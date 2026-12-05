@@ -324,8 +324,8 @@ public final class MainShellFrame extends JFrame {
         MODULE_LEAVES, "Leaves", "Faculty leave requests and impact preview.");
     putPhase4OrPlaceholder(
         MODULE_SUBSTITUTIONS, "Substitutions", "Substitution planning and tracking.");
-    workspaceCards.put(
-        MODULE_REPORTS, placeholder("Reports", "Printable and export views.", "Phase 6"));
+    putPhase4OrPlaceholder(
+        MODULE_REPORTS, "Reports", "Printable and exportable analytics for saved timetables.");
 
     for (Map.Entry<String, JPanel> e : workspaceCards.entrySet()) {
       workspace.addCard(e.getValue(), e.getKey());

@@ -25,7 +25,8 @@ import java.util.Map;
  */
 public final class SubstitutionDemoScenarios {
 
-    public static final String BANNER = "DEMONSTRATION — IN-MEMORY ONLY — NO DATABASE WRITES";
+    public static final String BANNER =
+            "Demonstration Mode — sample data only; no database writes";
 
     private SubstitutionDemoScenarios() {
     }

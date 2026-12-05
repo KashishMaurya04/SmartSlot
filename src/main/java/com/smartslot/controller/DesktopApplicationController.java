@@ -222,6 +222,7 @@ public final class DesktopApplicationController {
             Map<String, JPanel> academicModules = AcademicModuleFactory.createAll(
                     context().getAcademicServices(),
                     context().getTimetableSchedulingService(),
+                    context().getReportingService(),
                     context().getClock(),
                     () -> refreshDashboard(generation));
 

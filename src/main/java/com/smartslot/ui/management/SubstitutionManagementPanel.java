@@ -71,6 +71,8 @@ public final class SubstitutionManagementPanel extends JPanel implements ModuleV
     private final JComboBox<DemoOption> demoScenarioBox = new JComboBox<>();
     private final JLabel activeTimetableLabel = new JLabel(" ");
     private final JLabel modeBanner = new JLabel(" ");
+    private final JLabel modeDetailLabel = new JLabel(" ");
+    private final JLabel operationalNoteLabel = new JLabel(" ");
     private final JLabel statusLabel = new JLabel(" ");
     /** Row 1: approved leave + date — separate from source/draft to prevent FlowLayout wrap clipping. */
     private final JPanel leaveDateRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
@@ -137,6 +139,11 @@ public final class SubstitutionManagementPanel extends JPanel implements ModuleV
                 0L, "Prototype Draft Name v9 (DRAFT) · q=99.99 · id 999"));
         draftBox.setMaximumSize(new Dimension(480, draftBox.getPreferredSize().height));
         sourceBox.setMaximumSize(new Dimension(220, sourceBox.getPreferredSize().height));
+        dateField.setColumns(12);
+        dateField.setMaximumSize(new Dimension(140, dateField.getPreferredSize().height));
+        modeDetailLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+        operationalNoteLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+
 
         leaveDateRow.setOpaque(false);
         leaveDateRow.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -173,10 +180,20 @@ public final class SubstitutionManagementPanel extends JPanel implements ModuleV
         stack.add(Box.createVerticalStrut(4));
         fitControlRows();
 
-        modeBanner.setFont(UiTheme.font(12, Font.BOLD));
-        modeBanner.setForeground(UiTheme.WARNING);
+        modeBanner.setFont(UiTheme.font(13, Font.BOLD));
+        modeBanner.setForeground(UiTheme.PRIMARY_BLUE);
         modeBanner.setAlignmentX(Component.LEFT_ALIGNMENT);
         stack.add(modeBanner);
+        stack.add(Box.createVerticalStrut(2));
+        modeDetailLabel.setFont(UiTheme.font(12, Font.PLAIN));
+        modeDetailLabel.setForeground(UiTheme.TEXT_SECONDARY);
+        modeDetailLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        stack.add(modeDetailLabel);
+        stack.add(Box.createVerticalStrut(2));
+        operationalNoteLabel.setFont(UiTheme.font(12, Font.PLAIN));
+        operationalNoteLabel.setForeground(UiTheme.TEXT_SECONDARY);
+        operationalNoteLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        stack.add(operationalNoteLabel);
         stack.add(Box.createVerticalStrut(2));
 
         statusLabel.setFont(UiTheme.font(12, Font.PLAIN));
@@ -505,21 +522,44 @@ public final class SubstitutionManagementPanel extends JPanel implements ModuleV
         }
 
         if (demoSelected) {
-            modeBanner.setText(SubstitutionDemoScenarios.BANNER);
-            modeBanner.setForeground(UiTheme.WARNING);
+            modeBanner.setText("Demonstration Mode");
+            modeBanner.setForeground(UiTheme.PRIMARY_BLUE);
+            modeDetailLabel.setText(
+                    "Using sample data to demonstrate substitute eligibility and ranking. No changes will be saved.");
+            modeDetailLabel.setForeground(UiTheme.TEXT_SECONDARY);
+            operationalNoteLabel.setText(
+                    "Synthetic demonstration records are separate from MySQL leave and substitution rows.");
+            operationalNoteLabel.setForeground(UiTheme.TEXT_SECONDARY);
         } else if (operationalSelected && !operationalModeAvailable) {
-            modeBanner.setText("OPERATIONAL SELECTED — NO ACTIVE TIMETABLE — analysis unavailable");
+            modeBanner.setText("Operational mode unavailable");
             modeBanner.setForeground(UiTheme.WARNING);
-        } else if (simulationOnly) {
-            String banner = "SIMULATION — NOT WRITING TO DATABASE";
+            modeDetailLabel.setText(
+                    "An activated timetable is required to manage operational substitutions.");
+            modeDetailLabel.setForeground(UiTheme.TEXT_SECONDARY);
+            operationalNoteLabel.setText(
+                    "Choose Draft Simulation or Demonstration Mode. Timetable activation is not performed automatically.");
+            operationalNoteLabel.setForeground(UiTheme.TEXT_SECONDARY);
+        } else if (simulationSelected || simulationOnly) {
+            modeBanner.setText("Draft Simulation Mode");
+            modeBanner.setForeground(UiTheme.PRIMARY_BLUE);
+            modeDetailLabel.setText(
+                    "Analyzing saved timetable data. Results are for preview only and will not modify existing records.");
+            modeDetailLabel.setForeground(UiTheme.TEXT_SECONDARY);
             if (!operationalModeAvailable) {
-                banner += " · Operational mode unavailable (no ACTIVE timetable)";
+                operationalNoteLabel.setText(
+                        "Operational substitutions require an activated timetable.");
+            } else {
+                operationalNoteLabel.setText(
+                        "Switch to Operational only when an ACTIVE timetable is selected and writes are intended.");
             }
-            modeBanner.setText(banner);
-            modeBanner.setForeground(UiTheme.WARNING);
+            operationalNoteLabel.setForeground(UiTheme.TEXT_SECONDARY);
         } else {
-            modeBanner.setText("OPERATIONAL — writes enabled against ACTIVE timetable");
+            modeBanner.setText("Operational Mode");
             modeBanner.setForeground(UiTheme.SUCCESS);
+            modeDetailLabel.setText(
+                    "Writes are enabled against the ACTIVE timetable. Suggest / Accept / Reject will persist.");
+            modeDetailLabel.setForeground(UiTheme.TEXT_SECONDARY);
+            operationalNoteLabel.setText(" ");
         }
 
         boolean analyzeOk;

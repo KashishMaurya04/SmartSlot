@@ -9,7 +9,7 @@ import java.awt.BorderLayout;
 import java.awt.Font;
 
 /**
- * Placeholder for modules not yet implemented. EDT only.
+ * Fallback panel when a workspace module is not registered for the current session. EDT only.
  */
 public final class ModulePlaceholderPanel extends JPanel {
 
@@ -21,7 +21,9 @@ public final class ModulePlaceholderPanel extends JPanel {
 
     SectionHeader header = new SectionHeader(moduleName, description);
 
-    JLabel phase = new JLabel("Planned for " + plannedPhase);
+    JLabel phase = new JLabel(
+        "This module is not available in the current session"
+            + (plannedPhase == null || plannedPhase.isBlank() ? "." : " (" + plannedPhase + ")."));
     phase.setFont(UiTheme.font(13, Font.ITALIC));
     phase.setForeground(UiTheme.TEXT_SECONDARY);
 

@@ -4,6 +4,54 @@ All notable changes to SmartSlot are documented in this file.
 
 ## [Unreleased]
 
+### Phase 8 final closure — operator acceptance and release freeze (2026-12-05, pending commit)
+
+- Operator accepted Phase 8.2 GUI (reports, CSV/PDF/print, packaged startup, HC07 fix)
+- Closure re-verify: Surefire **313/313**; `VERIFY_OK` **883**; package SHA-256 unchanged
+- Historical managed Failsafe **44/44** + `COMPARE_OK` retained (Phase 8.2 evidence)
+- Docs: `PHASE_8_FINAL_CLOSURE_REPORT.md`, `RELEASE_MANIFEST.md`, `RELEASE_FREEZE_POLICY.md`, `FIRST_DEMONSTRATION_RUNBOOK.md`
+- Demonstration freeze in force until 2026-12-07 demo (see freeze policy)
+- Verdict: `SMARTSLOT_PHASE_8_FINAL_ACCEPTANCE_COMPLETE_RELEASE_FREEZE_PREPARED_PENDING_COMMIT_APPROVAL`
+- Proposed commit: `feat: finalize SmartSlot release packaging, reporting and demonstration readiness`
+
+### Phase 8.2 final — Report correctness, UI and PDF remediation (2026-12-05, uncommitted)
+
+- Fixed HC07 false positives on saved-timetable Conflict/Quality (mapper no longer hardcodes CLASSROOM)
+- Compact summary metrics; content-aware report tables; DejaVu-embedded PDF export
+- Offline Surefire **313/313**; managed Failsafe **44/44**; `COMPARE_OK` **883**
+- Package: `dist\SmartSlot-0.1.0-SNAPSHOT-phase82-final\`
+- Report: `docs/PHASE_8_2_FINAL_REPORT_CORRECTNESS_AND_PRESENTATION_REPORT.md`
+- Verdict: `SMARTSLOT_PHASE_8_2_FINAL_REPORT_REMEDIATION_COMPLETE_PENDING_OPERATOR_ACCEPTANCE`
+- Phase 8 formal closure still held pending operator acceptance
+
+### Phase 8.1 final — Reports UI layout remediation (2026-12-05, uncommitted)
+
+- Full-width compact Reports filters (hide irrelevant fields; 2-column grid)
+- Empty-state CardLayout (no empty Summary/Preview chrome before generate)
+- Timetable label formatter prevents `Draft v3 v3` duplication
+- Offline tests **309/309**; package `dist\SmartSlot-0.1.0-SNAPSHOT-phase81-ui-final\`
+- Verdict: `SMARTSLOT_PHASE_8_1_FINAL_UI_REMEDIATION_COMPLETE_PENDING_OPERATOR_ACCEPTANCE`
+
+### Phase 8.1 — Reports module and substitution UI remediation (2026-12-05, uncommitted)
+
+- Functional Reports & Analytics workspace (six read-only report types)
+- CSV (UTF-8) + Apache PDFBox PDF export + Java print dialog
+- Faculty workload and room utilization calculators with documented formulas
+- Substitution mode banners clarified (Draft Simulation / Demonstration / Operational unavailable)
+- Managed IT: Surefire **304** + Failsafe **42**; `COMPARE_OK` on **883**
+- Package: `dist\SmartSlot-0.1.0-SNAPSHOT-phase81\` (Phase 8 package retained as rollback)
+- Verdict: `SMARTSLOT_PHASE_8_1_REPORTS_AND_UI_REMEDIATION_COMPLETE_PENDING_OPERATOR_ACCEPTANCE`
+- Phase 8 final closure held pending operator acceptance
+
+### Phase 8 — Release packaging and demonstration preparation (2026-12-05, uncommitted)
+
+- Shaded demonstration JAR (`smartslot-*-all.jar`) via maven-shade-plugin; assemble script → `dist/SmartSlot-0.1.0-SNAPSHOT/`
+- Packaged `Start-SmartSlot.ps1` (`java -jar`); development launcher preserved
+- `LogicalDatabaseBackup` JDBC dump to gitignored `_backups/`; Phase 8 verify **883** + backup SHA-256 recorded
+- Academic/demo docs: synopsis, architecture (Mermaid), algorithms, testing report, user manual, install/packaging/backup guides, demo script, viva Q&A, failure recovery, checklist, Phase 8 report
+- README / PROJECT_STATUS / DEVELOPMENT_ROADMAP updated; **no commit/push** until operator reviews Phase 8 report
+- Verdict: `SMARTSLOT_PHASE_8_RELEASE_AND_DEMONSTRATION_PREPARATION_COMPLETE_PENDING_OPERATOR_ACCEPTANCE`
+
 ### Formal closure — Phases 6 and 7 (2026-12-05)
 
 - Local Git commit(s) close Phase 6 scheduling intelligence and Phase 7 secure startup / live acceptance

@@ -1,61 +1,35 @@
-# Phase 8 Handover — Proposed Execution Plan Only
+# Phase 8 Handover
 
-**Status:** Plan only — **not started**.
-**Prerequisite:** Phase 6/7 formally closed; demonstration 2026-12-07.
-
-Do not implement these items until the operator explicitly authorizes Phase 8.
-
----
-
-## Proposed Phase 8 scope
-
-### 1. Demonstration-ready application packaging
-- Document preferred launch path (`Start-SmartSlot.ps1`)
-- Optional: evaluate fat/shaded JAR (deferred historically) — only if time and approved
-- Verify thin JAR + Maven classpath story remains accurate
-
-### 2. Secure database backup and recovery documentation
-- mysqldump procedure for `smartslot_db` only
-- Restore drill notes (operator-controlled; no UNRELATED_COHOSTED_APP)
-- Emphasize DPAPI local store is per-Windows-user and not a backup of academic data
-
-### 3. Installation and startup guide
-- Consolidate `SMARTSLOT_STARTUP_AND_CONFIGURATION_GUIDE.md` into examiner-facing install steps
-- Java 21, Maven, MySQL prerequisites
-- One-time Database settings + subsequent launches
-
-### 4. Project architecture
-- Refresh `ARCHITECTURE.md` for Phase 6 layers (repair, leave/substitute, startup resolver)
-- Layer diagram: UI → Controllers → Services → DAO / Scheduler
-
-### 5. Database ER diagram
-- Document approved 16-table schema from V001
-- No schema changes in Phase 8 unless separately authorized
-
-### 6. Scheduling algorithm explanations
-- Greedy, bounded backtracking, quality model, ranked repairs, substitute ranking
-- Honest limits: not ML; not proven optimal; what-if repairs; demo fixtures
-
-### 7. Demonstration script
-- Align with `FIRST_DEMONSTRATION_READINESS_CHECKLIST.md` (12-step sequence)
-- Examiner talking points and honesty constraints
-
-### 8. Viva preparation
-- Likely questions: constraints, hard vs soft, fingerprints, DPAPI, UNRELATED_COHOSTED_APP isolation
-- Point to design docs and accepted evidence (290+40, 883 COMPARE_OK)
-
-### 9. Final rehearsal
-- Full dry-run on demonstration machine
-- Confirm expired-term purpose messaging for 7 December
-
-### 10. Known limitations and future enhancements
-- Activation, persistent repair apply, operational substitute persistence Failsafe gap
-- Simulated annealing, Reports PDF, undo/redo, exam seating (deferred P2)
+**Status:** Operator-accepted 2026-12-05 — release freeze prepared; **pending Git commit approval**.
+**Closure report:** `docs/PHASE_8_FINAL_CLOSURE_REPORT.md`
+**Demonstration:** 2026-12-07 (runbook: `docs/FIRST_DEMONSTRATION_RUNBOOK.md`)
 
 ---
 
-## Out of scope until separately approved
+## Delivered packages
 
-- Remote push / public release packaging beyond local demo needs
-- Schema migrations
-- UNRELATED_COHOSTED_APP or shared MySQL privilege changes
+| Package | Content |
+|---|---|
+| 8A | Shaded JAR, `dist/` assemble, packaged launcher, packaging/install guides |
+| 8B | Read-only verify, logical backup tool + `_backups/` dump, recovery guide (restore not executed live) |
+| 8C | Synopsis, architecture diagrams, algorithms, testing report, user manual |
+| 8D | Demo script, viva Q&A, failure recovery, readiness checklist |
+| 8.1 | Reports module, CSV/PDF/print, substitution UI clarity |
+| 8.2 | HC07 reconstruction fix, report table/summary/PDF polish — GUI accepted |
+
+Preferred package: `dist\SmartSlot-0.1.0-SNAPSHOT-phase82-final\`
+
+---
+
+## Operator remaining work
+
+1. Approve the prepared Git commit (exclude dumps / `dist` / secrets)
+2. Morning of 7 December: follow `FIRST_DEMONSTRATION_RUNBOOK.md`
+3. Optional: push only if explicitly requested after commit
+
+---
+
+## Deferred (unchanged)
+
+Activation, persistent repairs, Simulated Annealing, undo/redo, extra RBAC, exam seating, jpackage installer.
+Operational substitute persistence remains outside fully live-tested acceptance.

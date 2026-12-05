@@ -268,6 +268,14 @@ public final class SubstitutionService {
                         c -> substitutionDao.findByDate(c, date));
     }
 
+    /** Read-only listing of substitutions linked to a leave (no writes). */
+    public List<Substitution> listByLeaveId(long facultyLeaveId) {
+        SessionGuard.requireAdministrator(sessionManager);
+        return transactionManager.executeInTransaction(
+                (com.smartslot.db.TransactionCallback<java.util.List<Substitution>>)
+                        c -> substitutionDao.findByLeaveId(c, facultyLeaveId));
+    }
+
     public static String formatImpactSummary(LeaveImpactReport report) {
         if (report.affectedSessions().isEmpty()) {
             return "No timetable sessions affected in the selected scope.";

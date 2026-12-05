@@ -16,7 +16,9 @@ Individual MCA project, ~4 weeks. Prioritize P0, then P1, then optional P2.
 | 5 | Scheduling engine + UI + draft persistence | **Officially closed 2026-12-04** — operator live **257/257** on **883**; commit `63f2c187…` |
 | 6 | Conflict repairs, leaves/substitutes, quality-aware/LS/parallel compare | **Formally closed 2026-12-05** — GUI accepted; see `PHASE_6_FINAL_CLOSURE_REPORT.md` |
 | 7 | DPAPI startup, launcher, managed live IT / fingerprints | **Formally closed 2026-12-05** — 290+40, `COMPARE_OK` **883** — `PHASE_7_FINAL_LIVE_ACCEPTANCE_REPORT.md` |
-| 8 | Academic submission pack | **Ready when authorized** — plan only: `PHASE_8_HANDOVER.md` |
+| 8 | Release packaging, backup docs, academic/demo pack | **Operator-accepted 2026-12-05** — freeze prepared; pending commit: `PHASE_8_FINAL_CLOSURE_REPORT.md` |
+| 8.1 | Reports module, PDF/CSV/print, substitution UI | **Accepted** (folded into Phase 8 closure) |
+| 8.2 | Report HC07 correctness, table/summary/PDF polish | **Operator-accepted 2026-12-05** — `PHASE_8_2_FINAL_REPORT_CORRECTNESS_AND_PRESENTATION_REPORT.md` |
 
 ## Four-Week Schedule (Indicative)
 

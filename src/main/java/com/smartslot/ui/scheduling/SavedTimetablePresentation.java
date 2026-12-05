@@ -1,5 +1,8 @@
 package com.smartslot.ui.scheduling;
 
+import com.smartslot.service.TimetableSchedulingService.SavedTimetableSummary;
+import com.smartslot.service.support.TimetableLabelFormatter;
+
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
@@ -10,6 +13,11 @@ public final class SavedTimetablePresentation {
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     private SavedTimetablePresentation() {
+    }
+
+    /** Preferred shape: {@code Draft v3 · DRAFT · ID 212} (no duplicated version token). */
+    public static String formatSummaryLabel(SavedTimetableSummary summary) {
+        return TimetableLabelFormatter.formatSummary(summary);
     }
 
     public static String algorithmLabel(String stored) {
