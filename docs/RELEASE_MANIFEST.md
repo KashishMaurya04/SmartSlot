@@ -66,7 +66,7 @@
 | Parent (Phases 6–7) | `d685bc5` |
 | Release commit | `99c5ce6` / `99c5ce694fc938e66ad71b54fbb11d6828c520d1` |
 | Release message | `feat: finalize SmartSlot release packaging, reporting and demonstration readiness` |
-| Docs follow-up | `docs: record final SmartSlot release closure and verification` |
+| Docs follow-up | `1c476e9` — `docs: record final SmartSlot release closure and verification` |
 | Branch | `main` |
 | Remotes / push | none / not pushed |
 | Post-commit Surefire | **313 / 313** |
