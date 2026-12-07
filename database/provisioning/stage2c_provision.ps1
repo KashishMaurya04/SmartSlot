@@ -1,4 +1,4 @@
-﻿#Requires -Version 5.1
+#Requires -Version 5.1
 <#
 .SYNOPSIS
   Stage 2C local preflight + operator instructions (no credentials, no DDL).
@@ -15,7 +15,8 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$ProjectRoot = '<SmartSlot-repo-root>'
+# Resolve repository root from this script location: database/provisioning -> repo root
+$ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $MigrationPath = Join-Path $ProjectRoot 'database\migrations\V001__initial_schema.sql'
 $ExpectedHash = 'D38967B686EAAECEDDAAC8F6F8C27A3307F4E5D985AB0EA51DD72429BA5236B8'
 $RunbookPath = Join-Path $ProjectRoot 'database\provisioning\stage2c_runbook.md'
@@ -117,7 +118,7 @@ In a NEW PowerShell window:
 Write-Cmd 'mysql_config_editor set --login-path=smartslot_stage2c_admin --host=127.0.0.1 --port=3306 --user=local_mysql_admin --password'
 Write-Host 'Enter the local_mysql_admin password when mysql_config_editor prompts (private).'
 Write-Cmd @'
-cmd.exe /c 'mysql --login-path=smartslot_stage2c_admin --database=smartslot_db --batch --raw --default-character-set=utf8mb4 < "<SmartSlot-repo-root>\database\migrations\V001__initial_schema.sql"'
+cmd.exe /c 'mysql --login-path=smartslot_stage2c_admin --database=smartslot_db --batch --raw --default-character-set=utf8mb4 < "database\migrations\V001__initial_schema.sql"'
 $migrationExitCode = $LASTEXITCODE
 Write-Host "MYSQL_EXIT_CODE=$migrationExitCode"
 '@
@@ -126,8 +127,8 @@ Write-Host 'Do not use & echo %ERRORLEVEL% on the same cmd /c line (stale expans
 Write-Cmd 'mysql_config_editor remove --login-path=smartslot_stage2c_admin'
 
 Write-Step '6) Verify schema + empty baseline (MySQL interactive as local_mysql_admin)'
-Write-Host 'SOURCE <SmartSlot-repo-root>/database/provisioning/stage2c_post_schema_verify.sql'
-Write-Host 'SOURCE <SmartSlot-repo-root>/database/provisioning/stage2c_empty_baseline.sql'
+Write-Host 'SOURCE database/provisioning/stage2c_post_schema_verify.sql'
+Write-Host 'SOURCE database/provisioning/stage2c_empty_baseline.sql'
 Write-Host 'Expect 16 InnoDB tables and zero rows in every table.'
 
 Write-Step '7) Runtime client connectivity (NEW PowerShell window)'

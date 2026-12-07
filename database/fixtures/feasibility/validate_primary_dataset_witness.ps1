@@ -1,6 +1,9 @@
-﻿param(
-    [string]$WitnessPath = '<SmartSlot-repo-root>\database\fixtures\feasibility\primary_dataset_witness.csv'
+param(
+    [string]$WitnessPath = ''
 )
+if ([string]::IsNullOrWhiteSpace($WitnessPath)) {
+    $WitnessPath = Join-Path $PSScriptRoot 'primary_dataset_witness.csv'
+}
 
 $ErrorActionPreference = 'Stop'
 $rows = @(Import-Csv -LiteralPath $WitnessPath)

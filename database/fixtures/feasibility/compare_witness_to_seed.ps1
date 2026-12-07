@@ -3,7 +3,8 @@
 # Does not modify MySQL and does not alter the approved witness permanently.
 
 $ErrorActionPreference = 'Stop'
-$root = '<SmartSlot-repo-root>'
+# Resolve repository root from this script location: database/fixtures/feasibility -> repo root
+$root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $demoPath = Join-Path $root 'database\seeds\02_demo_scheduling_data.sql'
 $validatorPath = Join-Path $root 'database\fixtures\feasibility\validate_primary_dataset_witness.ps1'
 $witnessPath = Join-Path $root 'database\fixtures\feasibility\primary_dataset_witness.csv'

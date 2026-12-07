@@ -110,11 +110,18 @@ Proceed only when:
 
 ### C. Session A start and execute the approved seed transaction
 
+**Working directory:** start the `mysql` client from the SmartSlot **repository root** so relative `SOURCE` paths resolve. Example (PowerShell):
+
+```powershell
+cd <path-to-SmartSlot-repo-root>
+mysql --skip-reconnect -u smartslot_app -p --host=127.0.0.1 --port=3306 --database=smartslot_db
+```
+
 ```sql
 SET SESSION autocommit = 0;
 START TRANSACTION;
-SOURCE <SmartSlot-repo-root>/database/seeds/01_academic_master_data.sql;
-SOURCE <SmartSlot-repo-root>/database/seeds/02_demo_scheduling_data.sql;
+SOURCE database/seeds/01_academic_master_data.sql;
+SOURCE database/seeds/02_demo_scheduling_data.sql;
 ```
 
 Do **not** issue `COMMIT` yet.
@@ -124,7 +131,7 @@ Do **not** use the nested bundle wrapper for the approved path.
 ### D. Session A mandatory pre-commit verification
 
 ```sql
-SOURCE <SmartSlot-repo-root>/database/verification/04_seed_data_integrity_checks.sql;
+SOURCE database/verification/04_seed_data_integrity_checks.sql;
 SELECT @@autocommit AS session_autocommit, CONNECTION_ID() AS connection_id;
 ```
 

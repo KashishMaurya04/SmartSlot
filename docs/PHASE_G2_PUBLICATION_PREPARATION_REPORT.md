@@ -117,7 +117,7 @@ Root `README.md` rewritten as a recruiter-friendly professional overview coverin
 Documented in `docs/GITHUB_REPOSITORY_CONFIGURATION.md`:
 
 - Name: `SmartSlot`
-- Visibility: **Private**
+- Visibility: **Public** (updated in Phase G3.2; historical G2 draft proposed private)
 - Default branch: `main`
 - Suggested tag: `v0.1.0-phase8-demo`
 - Topics and draft release notes included
@@ -175,7 +175,7 @@ Documented in `docs/GITHUB_REPOSITORY_CONFIGURATION.md`:
 ## 13. Remaining blockers and limitations
 
 1. ~~Install Gitleaks and scan~~ — **completed in G2.1** (8.30.1; 16 synthetic fixture findings; exit 1).
-2. Screenshot gallery — **deferred** until after first private push (non-blocking).
+2. Screenshot gallery — **deferred** until after first public push (non-blocking).
 3. Author-approve proprietary copyright/LICENSE wording — deferred (non-blocking for private source push).
 4. Resolve Connector/J shaded-JAR redistribution posture before publishing **binaries** (source-only first push excludes JARs).
 5. Do not create GitHub repo / remote / push / tag until **Phase G3** approval.

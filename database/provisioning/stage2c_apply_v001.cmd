@@ -9,7 +9,8 @@ REM   4) Do NOT use this helper against a partial schema — use an approved rec
 REM Do NOT add --force.
 
 setlocal
-set "MIGRATION=<SmartSlot-repo-root>\database\migrations\V001__initial_schema.sql"
+REM Resolve migration relative to this script: database\provisioning -> repo\database\migrations
+set "MIGRATION=%~dp0..\migrations\V001__initial_schema.sql"
 
 echo Applying V001 with login-path smartslot_stage2c_admin (batch, no --force)...
 mysql --login-path=smartslot_stage2c_admin --database=smartslot_db --batch --raw --default-character-set=utf8mb4 < "%MIGRATION%"

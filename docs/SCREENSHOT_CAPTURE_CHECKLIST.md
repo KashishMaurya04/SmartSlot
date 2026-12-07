@@ -1,6 +1,6 @@
 # Screenshot Capture Checklist — Phase G2
 
-**Status:** Explicitly deferred until after the first private GitHub push (Phase G2.1)
+**Status:** Explicitly deferred until after the first public GitHub push
 **Target directory (relative):** `docs/screenshots/`
 **Rule:** Do not invent or reference nonexistent PNG/JPG files from the README until captures are approved and added. Pending screenshots are **not** a publication blocker for the initial private source push.
 

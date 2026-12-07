@@ -283,7 +283,7 @@ Full guides: [`docs/INSTALLATION_AND_STARTUP_GUIDE.md`](docs/INSTALLATION_AND_ST
 
 ## Screenshots
 
-Screenshot capture is **deferred until after the first private GitHub push**. No screenshot image files are published in this repository yet, and this README does not embed nonexistent images.
+Screenshot capture is **deferred until after the first public GitHub push**. No screenshot image files are published in this repository yet, and this README does not embed nonexistent images.
 
 Capture checklist (for later): [`docs/SCREENSHOT_CAPTURE_CHECKLIST.md`](docs/SCREENSHOT_CAPTURE_CHECKLIST.md).
 
@@ -368,7 +368,7 @@ No institutional endorsements, awards, or third-party affiliations are claimed i
 | [ALGORITHM_EXPLANATION_GUIDE.md](docs/ALGORITHM_EXPLANATION_GUIDE.md) | Algorithms |
 | [SECURITY_GUIDELINES.md](docs/SECURITY_GUIDELINES.md) | Security guidelines |
 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | Verified third-party notices |
-| [COPYRIGHT_AND_LICENSE_PROPOSAL.md](docs/COPYRIGHT_AND_LICENSE_PROPOSAL.md) | Proposed proprietary notice (pending approval) |
+| [COPYRIGHT_AND_LICENSE_PROPOSAL.md](docs/COPYRIGHT_AND_LICENSE_PROPOSAL.md) | Proposed proprietary notice for public source publication (pending owner approval; not an OSS license) |
 | [SCREENSHOT_CAPTURE_CHECKLIST.md](docs/SCREENSHOT_CAPTURE_CHECKLIST.md) | Screenshot capture plan |
 | [GITHUB_REPOSITORY_CONFIGURATION.md](docs/GITHUB_REPOSITORY_CONFIGURATION.md) | Proposed GitHub presentation settings |
 

@@ -77,12 +77,12 @@ References such as a local administrative account name (historically mentioned a
 
 | Observation | Recommendation |
 |---|---|
-| Historical commits use `Kashish Maurya <172098907+KashishMaurya04@users.noreply.github.com>` | Do **not** rewrite history |
-| Private GitHub repo still exposes email to collaborators with repo access | Prefer GitHub **private email** / `noreply` for **future** commits only, if desired |
-| Public portfolio later | Consider GitHub email privacy settings; keep private visibility until screenshots + license decisions clear (Gitleaks 8.30.1 gate completed in G2.1) |
+| Publication history author identity | GitHub noreply address configured in the isolated publication repository (Phase G3.2) |
+| Original engineering archive | Remains separate; not rewritten in place |
+| Public portfolio | Public source-only publication with privacy-sanitized history (Gitleaks 8.30.1 gate completed in G2.1; G3.2 privacy remediation applied) |
 
 ---
 
 ## HISTORICAL evidence
 
-Phase implementation reports that cite `<SmartSlot-repo-root>` as the operator Git root remain intentionally unchanged. Relativizing them would falsify historical engineering records.
+In the **original** engineering archive, absolute operator paths remain as written. In this **publication** repository, Phase G3.2 rewrote reachable history to use portable placeholders (`<SmartSlot-repo-root>`, `<user-home>`) so public clones do not disclose the original machine path.
