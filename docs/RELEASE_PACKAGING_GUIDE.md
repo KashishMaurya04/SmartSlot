@@ -23,7 +23,7 @@
 
 ## Build commands
 
-From `<SmartSlot-repo-root>`:
+From the SmartSlot repository root:
 
 ```powershell
 # Full offline verification (Surefire only; excludes *IT)
@@ -32,8 +32,8 @@ mvn clean verify
 # Package thin + shaded JARs without re-running tests
 mvn -DskipTests package
 
-# Assemble demonstration folder
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Assemble-SmartSlotDistribution.ps1 -ProjectRoot <SmartSlot-repo-root>
+# Assemble demonstration folder (ProjectRoot defaults from script location)
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Assemble-SmartSlotDistribution.ps1
 ```
 
 Expected shaded output: `target\smartslot-0.1.0-SNAPSHOT-all.jar`
@@ -44,7 +44,7 @@ Assemble copies it to `dist\SmartSlot-0.1.0-SNAPSHOT\SmartSlot.jar`.
 ## Demonstration launch (packaged)
 
 ```powershell
-cd <SmartSlot-repo-root>\dist\SmartSlot-0.1.0-SNAPSHOT
+cd .\dist\SmartSlot-0.1.0-SNAPSHOT
 .\Start-SmartSlot.ps1
 ```
 
@@ -61,7 +61,7 @@ java -jar .\SmartSlot.jar
 ## Development launch (unchanged)
 
 ```powershell
-cd <SmartSlot-repo-root>
+cd <path-to-SmartSlot>
 .\Start-SmartSlot.ps1
 ```
 

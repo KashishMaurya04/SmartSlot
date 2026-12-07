@@ -11,7 +11,7 @@
 Uses existing managed audit tooling and `AppConfigResolver` (env or DPAPI). Passwords are not printed.
 
 ```powershell
-cd <SmartSlot-repo-root>
+cd <path-to-SmartSlot>
 Remove-Item Env:SMARTSLOT_DB_URL,Env:SMARTSLOT_DB_USER,Env:SMARTSLOT_DB_PASSWORD -ErrorAction SilentlyContinue
 mvn -q -DskipTests package exec:java "-Dexec.mainClass=com.smartslot.tools.ManagedDatasetAudit" "-Dsmartslot.audit.mode=verify"
 ```
@@ -32,14 +32,14 @@ If counts differ, report the difference and **do not** modify records to match.
 | **JDBC logical backup** (`LogicalDatabaseBackup`) | Uses existing `smartslot_app` SELECT/DML grants; credentials via AppConfigResolver; no password on CLI |
 
 Tool: `com.smartslot.tools.LogicalDatabaseBackup`
-Output recommendation: `<SmartSlot-repo-root>\_backups\` (gitignored). Tool refuses paths under `target/`, `src/`, or `docs/`.
+Output recommendation: repository-relative `\_backups\` (gitignored). Tool refuses paths under `target/`, `src/`, or `docs/`.
 
 ### Backup command
 
 ```powershell
-cd <SmartSlot-repo-root>
+cd <path-to-SmartSlot>
 $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
-$out = "<SmartSlot-repo-root>\_backups\smartslot_db-logical-$stamp.sql"
+$out = Join-Path (Get-Location) "_backups\smartslot_db-logical-$stamp.sql"
 New-Item -ItemType Directory -Force -Path (Split-Path $out) | Out-Null
 mvn -q -DskipTests package exec:java `
   "-Dexec.mainClass=com.smartslot.tools.LogicalDatabaseBackup" `
@@ -52,7 +52,7 @@ Successful console markers include `BACKUP_OK`, `tables=16`, `total_rows=…`, `
 
 | Field | Value |
 |---|---|
-| Path | `<SmartSlot-repo-root>\_backups\smartslot_db-logical-20261205-131055.sql` |
+| Path | `_backups/smartslot_db-logical-20261205-131055.sql` (operator machine; gitignored) |
 | Tables | 16 |
 | Rows | 883 |
 | Size | 215965 bytes |
@@ -62,7 +62,7 @@ Successful console markers include `BACKUP_OK`, `tables=16`, `total_rows=…`, `
 Verify hash later:
 
 ```powershell
-Get-FileHash "<SmartSlot-repo-root>\_backups\smartslot_db-logical-20261205-131055.sql" -Algorithm SHA256
+Get-FileHash ".\_backups\smartslot_db-logical-20261205-131055.sql" -Algorithm SHA256
 ```
 
 ---

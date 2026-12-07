@@ -6,7 +6,7 @@
 2. Open a PowerShell window and run:
 
 ```powershell
-cd <SmartSlot-repo-root>
+cd <path-to-SmartSlot>
 .\Start-SmartSlot.ps1
 ```
 
@@ -25,7 +25,7 @@ Credentials are stored under `%LOCALAPPDATA%\SmartSlot` with the password protec
 ## Subsequent launches
 
 ```powershell
-cd <SmartSlot-repo-root>
+cd <path-to-SmartSlot>
 .\Start-SmartSlot.ps1
 ```
 

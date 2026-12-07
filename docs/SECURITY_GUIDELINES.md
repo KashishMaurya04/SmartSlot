@@ -38,7 +38,7 @@
 
 - Runtime: `smartslot_app` with SELECT/INSERT/UPDATE/DELETE on `smartslot_db` only
 - DDL/migrations: administrator account outside the application
-- Never embed `root` or `local_mysql_admin` in runtime code
+- Never embed MySQL administrative account names or passwords in runtime code (use `smartslot_app` only at runtime)
 
 ## Session Handling
 
@@ -55,7 +55,7 @@
 
 - `.gitignore` excludes `.env`, credential files, local property secrets
 - Review `git status` before any future commit
-- Operate only in `<SmartSlot-repo-root>`
+- Operate only inside the SmartSlot repository root (never the parent home directory Git scope)
 
 ## Database Transport Security
 

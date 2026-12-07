@@ -25,7 +25,7 @@ Java and MySQL must already be installed and provisioned for this project. Schem
 2. Open PowerShell:
 
 ```powershell
-cd <SmartSlot-repo-root>\dist\SmartSlot-0.1.0-SNAPSHOT
+cd .\dist\SmartSlot-0.1.0-SNAPSHOT
 .\Start-SmartSlot.ps1
 ```
 
@@ -37,7 +37,7 @@ cd <SmartSlot-repo-root>\dist\SmartSlot-0.1.0-SNAPSHOT
 ## Option B — Development tree launcher
 
 ```powershell
-cd <SmartSlot-repo-root>
+cd <path-to-SmartSlot>
 .\Start-SmartSlot.ps1
 ```
 

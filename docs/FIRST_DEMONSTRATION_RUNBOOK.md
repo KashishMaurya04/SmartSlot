@@ -13,7 +13,7 @@
 3. Launch packaged app:
 
 ```powershell
-cd <SmartSlot-repo-root>\dist\SmartSlot-0.1.0-SNAPSHOT-phase82-final
+cd .\dist\SmartSlot-0.1.0-SNAPSHOT-phase82-final
 .\Start-SmartSlot.ps1
 ```
 

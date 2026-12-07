@@ -31,8 +31,8 @@ Use **draft simulation** and **Demonstration scenario** modes. Do **not** activa
 - [ ] MySQL service running (`MySQL2610` or equivalent); port 3306 listening
 - [ ] `%LOCALAPPDATA%\SmartSlot` DPAPI config already saved (or complete Database settings once)
 - [ ] Prefer packaged launch dry-run:
-  `cd <SmartSlot-repo-root>\dist\SmartSlot-0.1.0-SNAPSHOT-phase82-final` → `.\Start-SmartSlot.ps1`
-- [ ] Optional development detect: `cd <SmartSlot-repo-root>` → `.\Start-SmartSlot.ps1 -DetectOnly`
+  `cd .\dist\SmartSlot-0.1.0-SNAPSHOT-phase82-final` → `.\Start-SmartSlot.ps1`
+- [ ] Optional development detect: from repository root → `.\Start-SmartSlot.ps1 -DetectOnly`
 - [ ] Optional read-only check:
   `mvn -q -DskipTests package exec:java "-Dexec.mainClass=com.smartslot.tools.ManagedDatasetAudit" "-Dsmartslot.audit.mode=verify"`
   Expect `VERIFY_OK demonstration_dataset=883`

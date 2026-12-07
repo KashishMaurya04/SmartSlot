@@ -1,236 +1,383 @@
-# SmartSlot
+# SmartSlot — Explainable Academic Scheduling Engine
 
-**Explainable Academic Scheduling Engine**
+An intelligent Java-based academic scheduling and decision-support system.
 
-SmartSlot is a Java 21 desktop application for explainable academic timetable scheduling. Planned capabilities include generating timetables under hard constraints, explaining conflicts in plain language, and recommending ranked repairs. Its intelligence comes from constraint satisfaction, heuristics, and optimization — not machine learning or LLMs.
+SmartSlot helps academic administrators build, validate, explain, and refine weekly teaching timetables under hard resource constraints. Its intelligence comes from **constraint satisfaction, heuristics, and bounded search** — not machine learning or large language models.
 
-## Problem
+---
 
-Manual timetable preparation must simultaneously respect faculty availability and qualifications, rooms/labs, batches, weekly teaching loads, and institutional preferences. Conflicts are common and often poorly explained.
+## Problem statement
 
-## Key Features
+Manual timetable preparation must simultaneously respect faculty availability and qualifications, classroom and laboratory capacity, batch teaching loads, weekly period structure, and institutional preferences. When conflicts arise — double-booked rooms, overloaded faculty, unqualified assignments, or leave-driven gaps — the reasons are often opaque and repairs are ad hoc. Substitution planning and comparative evaluation of scheduling strategies are rarely supported by transparent tooling.
 
-### Implemented (Phases 1–3)
+SmartSlot addresses these difficulties with automated generation, independent validation, explainable conflict analysis, ranked repair suggestions, leave/substitute analysis, and analytical reporting.
 
-- Maven project foundation (Java 21) and FlatLaf desktop UI
-- MySQL schema (16 tables), JDBC DAOs, transactions, and seed baseline
-- PBKDF2 administrator authentication and session management
-- Explicit first-admin bootstrap (`AdminBootstrap`)
-- Authenticated application shell, dashboard with live KPIs, weekly demand chart
-- Environment-based configuration; unit and live integration tests
+---
 
-### Implemented (Phase 4 — accepted, commit `43a9cbc`)
+## Project objectives
 
-- Academic terms, departments, faculty, subjects, batches, rooms, time slots
-- Faculty–subject qualifications and weekly availability matrix
-- Teaching requirements (mandatory or flexible faculty) and scheduling-readiness checks
-- Workspace initialization fix (`AvailabilityManagementPanel` blueprint/`JTable` order)
+- Automate constraint-aware timetable generation for academic demonstration datasets.
+- Separate **hard constraints** (must never be violated) from **soft quality** preferences.
+- Make conflicts and solver outcomes **explainable** in plain language.
+- Support academic decision-making through comparison, what-if repair analysis, leave impact review, and structured reports.
+- Keep the system inspectable for viva and portfolio review: layered Java architecture, JDBC persistence, and reproducible offline tests.
 
-### Implemented (Phase 5 — officially closed 2026-12-04)
+---
 
-- Greedy and bounded backtracking timetable generation with independent validation
-- Conflict explanations, quality scoring (0–100), explicit algorithm comparison selection
-- Timetable preview (batch/faculty/classroom/laboratory), saved timetable retrieval
-- Duplicate-draft prevention (canonical content fingerprint); cancelled/timeout-safe background solve
-- Explicit DRAFT persistence only (preview never writes); expired-term demonstration policy
-- FlatLaf 3.8-compatible per-component button styles; content-adaptive management tables and Conflict Analysis
-- Managed integration testing with demonstration baseline preservation (883; drafts 184/185/212)
+## Key features
 
-### Implemented (Phases 6–7 — accepted)
+### Operational (implemented and verified)
 
-- Ranked repairs (what-if), faculty leaves / substitute ranking, parallel comparison
-- Windows DPAPI database settings, `Start-SmartSlot.ps1`, managed live IT on baseline **883**
-
-### Implemented (Phase 8 / 8.1 / 8.2 — operator-accepted 2026-12-05; pending commit)
-
-- Shaded demonstration JAR + `dist/` assemble script; academic/demo documentation suite
-- Reports & Analytics (six report types) with CSV / PDFBox PDF / print; HC07 reconstruction fix
-- Preferred package: `dist\SmartSlot-0.1.0-SNAPSHOT-phase82-final\` (see `docs/RELEASE_MANIFEST.md`)
-- Demonstration freeze until 2026-12-07 — `docs/RELEASE_FREEZE_POLICY.md`
-
-### Deferred
-
-- Timetable activation, persistent repair apply, Simulated Annealing, undo/redo, exam seating, jpackage
-
-## Technology Stack
-
-| Area | Choice |
+| Area | Capability |
 |---|---|
-| Language | Java 21 LTS |
-| UI | Swing + FlatLaf |
-| Database | MySQL + JDBC |
+| Security | Administrator authentication with PBKDF2-HMAC-SHA256; session handling; Windows DPAPI-protected local database credentials |
+| Master data | Academic terms, departments, faculty, subjects, batches, rooms, time slots |
+| Qualifications & availability | Faculty–subject qualifications; weekly availability matrix |
+| Demand | Teaching requirement configuration and scheduling-readiness checks |
+| Generation | **Greedy** timetable generation; **bounded Backtracking** timetable generation |
+| Comparison | Side-by-side algorithm comparison with recorded metrics |
+| Validation | Independent timetable validation (separate from the solver path) |
+| Explainability | Conflict detection with human-readable explanations |
+| Repairs | Ranked repair recommendations and **what-if** simulation (non-persisting by design) |
+| Drafts | Saved draft timetable management with duplicate-draft protection |
+| Leave | Faculty leave impact analysis against scheduled teaching |
+| Substitutes | Substitute faculty recommendation ranking |
+| Reports | Six analytical report types with CSV, PDF, and print support |
+| Packaging | Shaded demonstration JAR and Windows PowerShell launcher |
+
+### Simulation / demonstration policy (by design)
+
+- Ranked repairs are **what-if only** — they do not persist timetable changes unless a future activation workflow is approved.
+- Expired-term demonstration generation uses an explicit purpose flag; production activation of timetables is deferred.
+- Operational substitute **persistence** has limited automated coverage; demonstration substitute analysis is available in the UI.
+- Accepted complete demonstration drafts show **zero hard conflicts** for the verified dataset — this is a demonstration result, not a universal guarantee.
+
+---
+
+## Technology stack
+
+Versions from `pom.xml` (artifact `com.smartslot:smartslot:0.1.0-SNAPSHOT`):
+
+| Component | Version / note |
+|---|---|
+| Java | 21 LTS (`maven.compiler.release`) |
+| UI | Java Swing + FlatLaf **3.8** |
+| Database | MySQL (local server) via JDBC |
+| JDBC driver | MySQL Connector/J **26.10.0** |
 | Build | Apache Maven |
-| Test | JUnit 5 |
-| Logging | SLF4J + slf4j-simple |
+| Tests | JUnit Jupiter **5.14.5** |
+| Logging | SLF4J API + slf4j-simple **2.0.17** |
+| PDF | Apache PDFBox **3.0.3** (+ Commons Logging transitive) |
+| Native bridge | JNA / JNA Platform **5.17.0** (Windows DPAPI) |
+| Fonts | DejaVu Sans (embedded for PDF export) |
+| VCS | Git |
 
-## Architecture Summary
+---
 
-Layered modular monolith: UI → Controllers → Services → (DAO JDBC + independent Scheduler). The scheduler must not depend on Swing or JDBC. Details: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+## Java concepts demonstrated
 
-## Project Structure
+Implemented across the codebase (not an exhaustive course checklist):
 
-```text
-SmartSlot/
-├── .cursor/rules/       # Permanent agent rules
-├── docs/                # Specifications and design
-├── database/            # Migrations, seeds, provisioning
-├── src/main/java/...    # Application source
-├── src/test/java/...    # Unit and integration tests
-├── pom.xml
-└── README.md
+- **OOP** — layered packages, domain models, services, and DAO interfaces
+- **Collections Framework** — scheduling snapshots, conflict sets, ranked candidates
+- **Generics** — typed DAOs, DTOs, and scheduler result containers
+- **Multithreading** — Swing EDT rules; `SwingWorker` / background solve with cancellation
+- **Exception handling** — typed application exceptions; safe UI messaging
+- **JDBC** — `DataSource`, prepared statements, try-with-resources, transactional service boundaries
+- **Event handling** — Swing listeners and controller coordination
+- **Recursion** — bounded backtracking search
+- **Date/time API** — academic terms, leaves, and period scheduling
+- **Cryptographic authentication** — PBKDF2-HMAC-SHA256 with unique salt and constant-time verify
+
+---
+
+## System architecture
+
+SmartSlot is a **layered modular monolith**: Swing UI → Controllers → Services → (JDBC DAOs ∥ independent Scheduler) → MySQL `smartslot_db`.
+
+```mermaid
+flowchart TB
+  subgraph Presentation
+    UI[Swing UI + FlatLaf]
+  end
+  subgraph Application
+    CTRL[Controllers]
+    SVC[Services]
+  end
+  subgraph Engines
+    SCH[Scheduling Engine]
+    DAO[JDBC DAOs]
+  end
+  DB[(MySQL smartslot_db)]
+  CFG[AppConfigResolver<br/>env / DPAPI]
+  UI --> CTRL --> SVC
+  SVC --> SCH
+  SVC --> DAO --> DB
+  CFG --> DAO
+  CFG --> SVC
 ```
 
-## Prerequisites
+Dependency rules:
 
-- Windows 11
-- Java 21 (`JAVA_HOME` set)
-- Maven 3.9+ (3.10.2 verified)
-- MySQL 26.10 running locally with `smartslot_db` / `smartslot_app`
-- Git (repository root must be this folder)
+- `ui` must not execute SQL
+- `dao` must not contain Swing
+- `scheduler` must not depend on Swing or JDBC
 
-## Build
+Details: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/SYSTEM_ARCHITECTURE_GUIDE.md`](docs/SYSTEM_ARCHITECTURE_GUIDE.md).
+
+---
+
+## Database architecture
+
+Approved MVP schema **V001** defines **exactly 16** relational tables covering users, academic structure, availability, teaching requirements, timetables/entries, solver runs, leaves, and substitutions.
+
+- ER diagram: [`docs/DATABASE_ERD.md`](docs/DATABASE_ERD.md)
+- Data dictionary / normalization notes: see `docs/` database design documents
+- Canonical DDL: `database/migrations/V001__initial_schema.sql`
+- Runtime account: `'smartslot_app'@'localhost'` with DML-oriented grants (SELECT/INSERT/UPDATE/DELETE)
+
+Schema migrations are **admin-only**. Do not re-apply destructive provisioning against an accepted demonstration database.
+
+---
+
+## Scheduling algorithms
+
+| Algorithm | Role |
+|---|---|
+| **Greedy** | Fast constructive placement under hard constraints with soft-quality scoring |
+| **Bounded Backtracking** | Depth-bounded search with rollback; may improve soft quality at higher runtime cost |
+
+Shared capabilities:
+
+- Hard vs soft constraint distinction
+- Quality evaluation (0–100 scale; soft objectives)
+- Independent post-solve validation and conflict diagnosis
+- Explicit algorithm comparison with timing and quality metrics
+- Timeout / cancellation support for long solves
+
+SmartSlot does **not** claim machine learning, deep learning, or proven global optimality.
+
+Algorithm notes: [`docs/ALGORITHM_EXPLANATION_GUIDE.md`](docs/ALGORITHM_EXPLANATION_GUIDE.md).
+
+---
+
+## Verified results (accepted demonstration evidence)
+
+These figures describe the **accepted Phase 8 demonstration baseline**, not universal performance guarantees:
+
+| Evidence | Accepted value |
+|---|---|
+| Required teaching sessions (complete solves) | **58** |
+| Scheduled teaching periods (accepted drafts) | **63** |
+| Hard conflicts in accepted complete demonstration timetables | **0** |
+| Offline automated tests (Surefire) | **313** |
+| Managed database integration tests (Failsafe) | **44** |
+| Combined accepted tests | **357** |
+| Relational tables | **16** |
+| Analytical report types | **6** |
+| Demonstration dataset row count | **883** |
+
+Preferred package: `dist/SmartSlot-0.1.0-SNAPSHOT-phase82-final/`
+JAR SHA-256: `776A5FCAC8BE9FC9C67AB2971D02B8AA134153EBE4F10D9209AFFB2D880419F6`
+
+See [`docs/PHASE_8_FINAL_CLOSURE_REPORT.md`](docs/PHASE_8_FINAL_CLOSURE_REPORT.md) and [`docs/RELEASE_MANIFEST.md`](docs/RELEASE_MANIFEST.md).
+
+---
+
+## Installation and setup
+
+Instructions for a **fresh clone** on Windows 10/11. Placeholders replace machine-specific paths. Do **not** run provisioning or `AdminBootstrap` against an already-accepted demonstration database.
+
+### Prerequisites
+
+- Java **21** LTS (`JAVA_HOME` recommended; `java -version`)
+- Apache Maven **3.9+** (development builds)
+- MySQL Server listening locally (commonly port `3306`)
+- Git
+- PowerShell 5.1+ (launcher scripts)
+
+### Verify toolchain
 
 ```powershell
-cd <SmartSlot-repo-root>
-mvn clean verify
+java -version
+mvn -version
 ```
 
-## Test
+### Clone and enter the repository
 
 ```powershell
-mvn test
+cd <path-to-SmartSlot>
 ```
 
-Live database integration tests (Failsafe; requires env credentials; fails if missing):
+### MySQL provisioning (new installation only)
 
-```powershell
-mvn -Pdb-it verify
-```
+1. Create database `smartslot_db` using a local MySQL **administrative** account (operator-managed; never embed admin credentials in the application).
+2. Apply the approved schema: `database/migrations/V001__initial_schema.sql`.
+3. Create runtime user `'smartslot_app'@'localhost'` with SELECT/INSERT/UPDATE/DELETE on `smartslot_db` only.
+4. Load synthetic demonstration seeds under `database/seeds/` per the seed runbook — **only** for a new empty database.
+5. Confirm connectivity as `smartslot_app` before launching the UI.
 
-## Run
+Detailed historical runbooks live under `database/provisioning/` (some scripts still contain machine-specific absolute paths; see portability notes below).
 
-Recommended desktop launch (persistent local DB config; no need to re-export env vars each session):
+### Secure runtime configuration
 
-```powershell
-cd <SmartSlot-repo-root>
-.\Start-SmartSlot.ps1
-```
+Preferred desktop path:
 
-First launch opens **Database settings** when no configuration exists. Subsequent launches load `%LOCALAPPDATA%\SmartSlot` (password via Windows DPAPI). Details: [`docs/SMARTSLOT_STARTUP_AND_CONFIGURATION_GUIDE.md`](docs/SMARTSLOT_STARTUP_AND_CONFIGURATION_GUIDE.md).
+1. Launch `.\Start-SmartSlot.ps1`
+2. Open **Database settings** on first use
+3. Enter JDBC URL for `smartslot_db`, user `smartslot_app`, and password
+4. **Test connection** → **Save** (password protected with Windows DPAPI under `%LOCALAPPDATA%\SmartSlot`)
 
-Maven-compatible alternative (still honors env vars and the local store):
+Optional development/CI override via environment variables (see `.env.example`):
 
-```powershell
-mvn -q exec:java
-```
+- `SMARTSLOT_DB_URL`
+- `SMARTSLOT_DB_USER`
+- `SMARTSLOT_DB_PASSWORD`
 
-Closing the login or shell window runs an idempotent application shutdown (cancel UI workers, clear session, dispose frames, then `System.exit`). Prefer closing the app from its window rather than interrupting Maven.
+If **any** `SMARTSLOT_DB_*` variable is present, environment mode wins; incomplete env does **not** fall back to the DPAPI store. A `.env` file is **not** auto-loaded by Java.
 
-`mvn exec:java` returns from `main` while the EDT keeps running, so Maven waits on non-daemon Swing/SwingWorker threads until shutdown. That wait is expected for this plugin mode — not evidence of a leaked connection pool (SmartSlot uses `MysqlDataSource` without a pool). Stopping the Maven/batch job with Ctrl+C is a **terminal interrupt**, distinct from GUI-driven `ApplicationLifecycle.shutdown`.
+### Administrator bootstrap (new installation only)
 
-Maven produces a **thin JAR** (`target/smartslot-0.1.0-SNAPSHOT.jar`) and a **shaded runnable JAR** (`target/smartslot-0.1.0-SNAPSHOT-all.jar`, classifier `all`). Demonstration folder:
-
-```powershell
-mvn -DskipTests package
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Assemble-SmartSlotDistribution.ps1 -ProjectRoot <SmartSlot-repo-root>
-cd .\dist\SmartSlot-0.1.0-SNAPSHOT
-.\Start-SmartSlot.ps1
-```
-
-Details: [`docs/RELEASE_PACKAGING_GUIDE.md`](docs/RELEASE_PACKAGING_GUIDE.md), [`docs/INSTALLATION_AND_STARTUP_GUIDE.md`](docs/INSTALLATION_AND_STARTUP_GUIDE.md). Never copy DPAPI secrets or database dumps into `dist/`.
-
-## Configuration
-
-**Preferred (desktop):** one-time Database settings UI → saved under `%LOCALAPPDATA%\SmartSlot` with DPAPI-protected password.
-
-**Optional (dev / CI / live IT):** environment variables (see `.env.example`):
-
-- `SMARTSLOT_DB_URL` — default targets `jdbc:mysql://127.0.0.1:3306/smartslot_db?...`
-- `SMARTSLOT_DB_USER` — default `smartslot_app`
-- `SMARTSLOT_DB_PASSWORD` — required for JDBC when using env mode
-
-Precedence: if any `SMARTSLOT_DB_*` variable is present, environment mode wins and does **not** fall back to the local store when incomplete. A `.env` file is **not** auto-loaded by Java. Do not disable TLS or enable `allowPublicKeyRetrieval` merely to bypass errors. Never paste the password into chat.
-
-### Administrator bootstrap (first account only)
-
-Do **not** re-run after the administrator exists:
+Create the first administrator account **only** when `users` has no admin:
 
 ```powershell
 mvn -q exec:java "-Dexec.mainClass=com.smartslot.tools.AdminBootstrap"
 ```
 
-See [`docs/ADMIN_BOOTSTRAP_GUIDE.md`](docs/ADMIN_BOOTSTRAP_GUIDE.md).
+Do **not** re-run after an administrator exists. See [`docs/ADMIN_BOOTSTRAP_GUIDE.md`](docs/ADMIN_BOOTSTRAP_GUIDE.md).
 
-### Read-only smoke
+### Build, test, and run
 
 ```powershell
-# Phase 2 historical baseline (687 / users=0) — only if no admin exists
-mvn -q exec:java "-Dexec.mainClass=com.smartslot.tools.ReadOnlyJdbcSmokeProbe" "-Dsmartslot.smoke.mode=phase2"
+# Offline verification (Surefire)
+mvn clean verify
 
-# Phase 3 current baseline (688 / users=1)
-mvn -q exec:java "-Dexec.mainClass=com.smartslot.tools.ReadOnlyJdbcSmokeProbe" "-Dsmartslot.smoke.mode=phase3-admin"
+# Unit tests only
+mvn test
+
+# Desktop launcher (development tree)
+.\Start-SmartSlot.ps1
+
+# Packaged demonstration assemble (optional)
+mvn -DskipTests package
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Assemble-SmartSlotDistribution.ps1
+cd .\dist\SmartSlot-0.1.0-SNAPSHOT
+.\Start-SmartSlot.ps1
 ```
 
-## Current Status
+Managed live database integration tests (`mvn -Pdb-it verify`) require authorized credentials and a managed dataset policy. Prefer preserving historical Failsafe evidence rather than re-running casually against an accepted baseline.
 
-**Phase 2** formally closed (2026-12-01; baseline **687**).
-**Phase 3** formally closed (2026-12-02; baseline **688** / users=1; 121/121 tests ×2).
-**Phase 4** formally accepted (commit `43a9cbc`).
-**Phase 5** officially closed (2026-12-04): operator managed IT **257/257** on baseline **883** — see [`docs/PHASE_5_FINAL_ENGINEERING_CLOSURE_REPORT.md`](docs/PHASE_5_FINAL_ENGINEERING_CLOSURE_REPORT.md).
+### Troubleshooting (short)
 
-**Phases 6 and 7** formally closed (2026-12-05): conflict repairs, leaves/substitutes, DPAPI startup, launcher; Surefire **290** + Failsafe **40** = **330**; managed **883** `COMPARE_OK` — see [`docs/PHASE_7_FINAL_LIVE_ACCEPTANCE_REPORT.md`](docs/PHASE_7_FINAL_LIVE_ACCEPTANCE_REPORT.md) and [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md).
+| Symptom | Check |
+|---|---|
+| `java` not found | Install/configure Java 21; reopen the shell |
+| Connection refused | Start MySQL; confirm port and JDBC URL |
+| Access denied | Confirm `smartslot_app` grants; re-save Database settings |
+| Login fails | Confirm admin credentials; do not re-bootstrap casually |
+| Schema identity failure | Restore from an approved backup under separate authorization — do not point at unrelated databases |
 
-**Phase 8** formally closed (2026-12-05): commit `99c5ce6`; Surefire **313**; managed Failsafe **44**; `COMPARE_OK` **883**; release frozen — [`docs/PHASE_8_FINAL_CLOSURE_REPORT.md`](docs/PHASE_8_FINAL_CLOSURE_REPORT.md). First demonstration: **2026-12-07** — [`docs/FIRST_DEMONSTRATION_RUNBOOK.md`](docs/FIRST_DEMONSTRATION_RUNBOOK.md).
+Full guides: [`docs/INSTALLATION_AND_STARTUP_GUIDE.md`](docs/INSTALLATION_AND_STARTUP_GUIDE.md), [`docs/SMARTSLOT_STARTUP_AND_CONFIGURATION_GUIDE.md`](docs/SMARTSLOT_STARTUP_AND_CONFIGURATION_GUIDE.md), [`docs/DEMONSTRATION_FAILURE_RECOVERY_GUIDE.md`](docs/DEMONSTRATION_FAILURE_RECOVERY_GUIDE.md).
 
+---
 
-## Roadmap
+## Screenshots
 
-See [`docs/DEVELOPMENT_ROADMAP.md`](docs/DEVELOPMENT_ROADMAP.md).
+Screenshot capture is **deferred until after the first private GitHub push**. No screenshot image files are published in this repository yet, and this README does not embed nonexistent images.
 
-## Documentation
+Capture checklist (for later): [`docs/SCREENSHOT_CAPTURE_CHECKLIST.md`](docs/SCREENSHOT_CAPTURE_CHECKLIST.md).
+
+---
+
+## Project structure
+
+```text
+SmartSlot/
+├── database/                 # Migrations, seeds, provisioning, fixtures
+├── docs/                     # Specifications, guides, phase reports
+├── scripts/                  # Distribution assemble helpers
+├── src/main/java/com/smartslot/
+│   ├── app/                  # Entry point and lifecycle
+│   ├── config/               # Configuration resolution
+│   ├── controller/           # UI workflow coordination
+│   ├── dao/                  # Persistence contracts + jdbc/
+│   ├── model/ · dto/         # Domain and transfer types
+│   ├── scheduler/            # Algorithms, constraints, scoring, repairs
+│   ├── security/             # Password hashing / auth helpers
+│   ├── service/              # Business rules
+│   ├── ui/                   # Swing presentation
+│   └── tools/                # Operator utilities (bootstrap, audit, backup)
+├── src/main/resources/       # Fonts and resources
+├── src/test/java/            # Unit and integration tests
+├── Start-SmartSlot.ps1       # Development / packaged launcher
+├── pom.xml
+├── THIRD_PARTY_NOTICES.md
+└── README.md
+```
+
+Local-only (gitignored): `target/`, `dist/`, `_evidence/`, `_backups/`, `.env`.
+
+---
+
+## Security
+
+- Administrator passwords hashed with **PBKDF2-HMAC-SHA256** (unique salt, adequate iterations, constant-time verify)
+- JDBC access via **prepared statements** and try-with-resources
+- Runtime DB principal limited to **least-privilege** DML on `smartslot_db`
+- Windows **DPAPI** protection for locally stored database passwords
+- Secrets excluded from Git (`.env`, credential patterns, `_backups/`, `_evidence/`)
+
+SmartSlot is an academic demonstration system. It is **not** production-certified and is **not** claimed to be free of all vulnerabilities. Manual Phase G1 audit findings and Phase G2 automated scanning status are documented separately.
+
+---
+
+## Known limitations and future scope
+
+Deferred / limited by design:
+
+- Production timetable **activation** workflow
+- **Persistent** application of ranked repairs
+- Advanced optimization (e.g., Simulated Annealing)
+- Undo/redo and snapshot workflows
+- Expanded role-based access beyond administrator
+- Examination seating / exam scheduling
+- Native installer (`jpackage`) and broader cross-platform packaging polish
+- Composite self-FK diagnostic acceptance and related DAO/SQL edge cases (see architecture ADRs)
+
+---
+
+## Author and academic context
+
+| Field | Value |
+|---|---|
+| Author | Kashish Maurya |
+| Project type | Individual MCA academic desktop application |
+| Domain | Explainable academic timetable scheduling |
+
+No institutional endorsements, awards, or third-party affiliations are claimed in this README.
+
+---
+
+## Documentation and licensing
 
 | Document | Description |
 |---|---|
-| [PHASE_8_FINAL_CLOSURE_REPORT.md](docs/PHASE_8_FINAL_CLOSURE_REPORT.md) | Phase 8 final closure |
-| [RELEASE_MANIFEST.md](docs/RELEASE_MANIFEST.md) | Release package manifest |
-| [RELEASE_FREEZE_POLICY.md](docs/RELEASE_FREEZE_POLICY.md) | Pre-demo freeze rules |
-| [FIRST_DEMONSTRATION_RUNBOOK.md](docs/FIRST_DEMONSTRATION_RUNBOOK.md) | 7 December operator runbook |
-| [PHASE_8_2_FINAL_REPORT_CORRECTNESS_AND_PRESENTATION_REPORT.md](docs/PHASE_8_2_FINAL_REPORT_CORRECTNESS_AND_PRESENTATION_REPORT.md) | HC07 / PDF / UI remediation |
-| [PHASE_8_1_IMPLEMENTATION_REPORT.md](docs/PHASE_8_1_IMPLEMENTATION_REPORT.md) | Phase 8.1 Reports + UI remediation |
-| [REPORTS_MODULE_GUIDE.md](docs/REPORTS_MODULE_GUIDE.md) | Reports formulas and exports |
-| [PHASE_8_IMPLEMENTATION_REPORT.md](docs/PHASE_8_IMPLEMENTATION_REPORT.md) | Phase 8 packaging + demo prep report |
-| [SMARTSLOT_PROJECT_SYNOPSIS.md](docs/SMARTSLOT_PROJECT_SYNOPSIS.md) | Academic synopsis |
-| [SYSTEM_ARCHITECTURE_GUIDE.md](docs/SYSTEM_ARCHITECTURE_GUIDE.md) | Architecture + Mermaid diagrams |
-| [ALGORITHM_EXPLANATION_GUIDE.md](docs/ALGORITHM_EXPLANATION_GUIDE.md) | Algorithm explanations |
-| [TESTING_AND_VALIDATION_REPORT.md](docs/TESTING_AND_VALIDATION_REPORT.md) | Testing summary |
-| [SMARTSLOT_USER_MANUAL.md](docs/SMARTSLOT_USER_MANUAL.md) | User manual |
-| [INSTALLATION_AND_STARTUP_GUIDE.md](docs/INSTALLATION_AND_STARTUP_GUIDE.md) | Install / startup |
-| [RELEASE_PACKAGING_GUIDE.md](docs/RELEASE_PACKAGING_GUIDE.md) | Release packaging |
-| [DATABASE_BACKUP_AND_RECOVERY_GUIDE.md](docs/DATABASE_BACKUP_AND_RECOVERY_GUIDE.md) | Backup / recovery |
-| [FIRST_DEMONSTRATION_SCRIPT.md](docs/FIRST_DEMONSTRATION_SCRIPT.md) | Demo script |
-| [VIVA_QUESTIONS_AND_ANSWERS.md](docs/VIVA_QUESTIONS_AND_ANSWERS.md) | Viva prep |
-| [DEMONSTRATION_FAILURE_RECOVERY_GUIDE.md](docs/DEMONSTRATION_FAILURE_RECOVERY_GUIDE.md) | Demo contingencies |
-| [FIRST_DEMONSTRATION_READINESS_CHECKLIST.md](docs/FIRST_DEMONSTRATION_READINESS_CHECKLIST.md) | 7 December checklist |
-| [PROJECT_STATUS.md](docs/PROJECT_STATUS.md) | Live status |
-| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Architecture (canonical) |
-| [DATABASE_ERD.md](docs/DATABASE_ERD.md) | ER diagram |
-| [SMARTSLOT_STARTUP_AND_CONFIGURATION_GUIDE.md](docs/SMARTSLOT_STARTUP_AND_CONFIGURATION_GUIDE.md) | DPAPI startup / launcher |
-| [PHASE_7_FINAL_LIVE_ACCEPTANCE_REPORT.md](docs/PHASE_7_FINAL_LIVE_ACCEPTANCE_REPORT.md) | Phase 7 live acceptance |
-| [SECURITY_GUIDELINES.md](docs/SECURITY_GUIDELINES.md) | Security |
+| [PROJECT_STATUS.md](docs/PROJECT_STATUS.md) | Live project status |
+| [PHASE_8_FINAL_CLOSURE_REPORT.md](docs/PHASE_8_FINAL_CLOSURE_REPORT.md) | Phase 8 closure |
+| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Architecture |
+| [ALGORITHM_EXPLANATION_GUIDE.md](docs/ALGORITHM_EXPLANATION_GUIDE.md) | Algorithms |
+| [SECURITY_GUIDELINES.md](docs/SECURITY_GUIDELINES.md) | Security guidelines |
+| [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | Verified third-party notices |
+| [COPYRIGHT_AND_LICENSE_PROPOSAL.md](docs/COPYRIGHT_AND_LICENSE_PROPOSAL.md) | Proposed proprietary notice (pending approval) |
+| [SCREENSHOT_CAPTURE_CHECKLIST.md](docs/SCREENSHOT_CAPTURE_CHECKLIST.md) | Screenshot capture plan |
+| [GITHUB_REPOSITORY_CONFIGURATION.md](docs/GITHUB_REPOSITORY_CONFIGURATION.md) | Proposed GitHub presentation settings |
 
-## Known Limitations
+Third-party license files shipped with distributions (for example DejaVu) are preserved under `src/main/resources/fonts/` and packaged `licenses/` folders.
 
-- Ranked repairs are what-if / non-persisting; timetable activation and persistent repair apply are deferred
-- Operational substitute persistence has no dedicated Failsafe suite (offline + GUI accepted; demonstration fixtures are in-memory)
-- Simulated annealing, undo/redo, exam seating deferred
-- jpackage native installer deferred; prefer shaded `dist/` or development launcher
-- Maven Ctrl+C ≠ GUI lifecycle shutdown
-- Login throttle is process-local only
-- Composite self-FK limitation (`FK_DIAGNOSTIC_RESULT=ACCEPTED`); DAO parent consistency does not cover direct SQL (**ADR-025**)
-- Application-level duplicate-draft protection does not stop raw SQL inserts
-- Deferred polish: `PasswordFieldPanel` still uses deprecated `JPasswordField.getText()` for caret length after show/hide
+**SmartSlot application source is not automatically assigned an open-source license.** See the copyright proposal document for author approval.
 
+---
 
-## UNRELATED_COHOSTED_APP Notice
+## UNRELATED_COHOSTED_APP isolation
 
-SmartSlot shares only the local MySQL server host potentially. It uses a dedicated database/account and must never modify UNRELATED_COHOSTED_APP.
+SmartSlot may share only a local MySQL **server host**. It uses a dedicated database and account and must never access or modify UNRELATED_COHOSTED_APP or unrelated schemas.
